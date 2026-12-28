@@ -1,0 +1,16 @@
+{
+  "game": "inFAMOUS",
+  "console": "PS3",
+  "project": "inFamous PC",
+  "page": "https://github.com/whompay/inFAMOUSreborn",
+  "note": "Jogável, sem relato de campanha completa. O instalador dele baixa Python e o compilador da Microsoft. Deixe a pasta que ele sugere.",
+  "needs": "a cópia europeia de PS3",
+  "systems": ["windows"],
+  "install": {
+    "steps": [
+      { "do": "setup", "package": "Setup", "into": "Games/inFamous PC" }
+    ],
+    "program": "inFamous.exe"
+  },
+  "checked": "2026-12-28"
+}

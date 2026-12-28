@@ -1,0 +1,17 @@
+{
+  "game": "Demon's Souls",
+  "console": "PS3",
+  "project": "Soulbrandt",
+  "page": "https://github.com/JonathanDC64/Soulbrandt",
+  "proof": "https://github.com/JonathanDC64/Soulbrandt#readme",
+  "note": "Uma pessoa da equipe de testes terminou o jogo. Ainda é uma versão alfa.",
+  "needs": "a cópia de PS3",
+  "systems": ["windows", "linux"],
+  "install": {
+    "steps": [
+      { "do": "download", "package": "-windows" }
+    ],
+    "program": "Soulbrandt.exe"
+  },
+  "checked": "2026-12-28"
+}

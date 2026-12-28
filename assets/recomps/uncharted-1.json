@@ -1,0 +1,18 @@
+{
+  "game": "Uncharted 1",
+  "title": "Uncharted: The Nathan Drake Collection",
+  "console": "PS4",
+  "project": "Uncharted PC",
+  "page": "https://github.com/Supermedo/uncharted_pc",
+  "proof": "https://github.com/Supermedo/uncharted_pc/issues/603",
+  "note": "Jogadores relataram ter terminado o primeiro sem problema sério.",
+  "needs": "a cópia da coleção Nathan Drake, do seu PS4",
+  "systems": ["windows"],
+  "install": {
+    "steps": [
+      { "do": "download", "package": "uncharted-windows" }
+    ],
+    "program": "Uncharted.exe"
+  },
+  "checked": "2026-12-28"
+}

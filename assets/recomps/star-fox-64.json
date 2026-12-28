@@ -1,0 +1,17 @@
+{
+  "game": "Star Fox 64",
+  "console": "N64",
+  "project": "Starship",
+  "page": "https://github.com/HarbourMasters/Starship",
+  "proof": "https://github.com/HarbourMasters/Starship/releases/tag/v2.0.0",
+  "note": "A versão 2.0 corrigiu o final, que falhava ao terminar o jogo de uma vez.",
+  "needs": "o jogo em arquivo, na versão americana",
+  "systems": ["windows", "linux"],
+  "install": {
+    "steps": [
+      { "do": "download", "package": "-Windows", "sha256": "42444eeccda0406cb40826ebce0b6f7a46338a9dc25c8e9d9a536807d504ae6a" }
+    ],
+    "program": "Starship.exe"
+  },
+  "checked": "2026-12-28"
+}

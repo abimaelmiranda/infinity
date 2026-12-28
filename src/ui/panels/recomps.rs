@@ -1,0 +1,218 @@
+//! O catálogo de recompilações, o que se vê de cada projeto e a instalação dele.
+use crate::ui::{
+    Launcher, Msg,
+    panels::{
+        Panel, Row,
+        commands::{Command, Commands},
+        explorer::Purpose,
+        row,
+    },
+    plain,
+    view::text::middle,
+};
+use gpui::Window;
+use infinity::{
+    language::{Language, translate},
+    package::Outcome,
+    recomps::{self, Recomp},
+    system, t, web,
+};
+use std::path::PathBuf;
+
+/// O que se faz com um projeto.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Task {
+    Show,
+    /// Também atualiza.
+    Install,
+    Cancel,
+    /// Mostra o jogo na biblioteca, pondo-o de volta se tiver saído.
+    Library,
+    Files,
+}
+
+pub fn recomps_text() -> (String, String) {
+    let text =
+        t!("Jogos refeitos pela comunidade: rodam sem emulador e usam a sua própria cópia. Só diz \"dá para zerar\" \
+                quando há prova de que alguém foi até o fim.");
+    (t!("Recompilações").into(), text.into())
+}
+
+fn state(recomp: &Recomp) -> &'static str {
+    if recomp.is_completable() { t!("dá para zerar") } else { t!("em avaliação") }
+}
+
+/// De 2026-12-28 para 28/12/2026 ou, em inglês, 12/28/2026.
+fn day(checked: &str) -> String {
+    let parts: Vec<_> = checked.split('-').collect();
+    match parts[..] {
+        [year, month, day] if Language::active() == Language::English => format!("{month}/{day}/{year}"),
+        [year, month, day] => format!("{day}/{month}/{year}"),
+        _ => checked.into(),
+    }
+}
+
+/// Como o download aparece em `Transfers`; na biblioteca o jogo segue livre para abrir.
+fn transfer(recomp: &Recomp) -> String {
+    format!("baixando:{}", recomp.game_id())
+}
+
+impl Launcher {
+    pub(super) fn recomps_root(&self) -> PathBuf {
+        recomps::root(&self.settings, &self.storage)
+    }
+
+    pub(super) fn recomps_commands(&self) -> Commands {
+        let root = self.recomps_root();
+        let line = |recomp: &'static Recomp| {
+            let mut detail = format!("{} · {}", recomp.console, state(recomp));
+            if let Some((status, _)) = self.install_status(&transfer(recomp)) {
+                detail = status;
+            } else if recomp.installed(&root).is_some() {
+                detail += t!(" · instalado");
+            }
+            (Command::Recomp(Task::Show, recomp), row(&recomp.game, detail))
+        };
+        let folder = row(t!("Pasta"), middle(&root.display().to_string(), 34));
+        recomps::all().iter().map(line).chain([(Command::RecompsFolder, folder)]).collect()
+    }
+
+    /// Só muda enquanto está vazia; depois, mover fica por conta do jogador.
+    pub(super) fn open_recomps_folder(&mut self) {
+        let root = self.recomps_root();
+        let used = recomps::all()
+            .iter()
+            .any(|recomp| recomp.installed(&root).is_some() || self.transfers.installing(&transfer(recomp)));
+        match used {
+            true => self.report(system::open(root, "", None)),
+            false => self.open_files(Purpose::Recomps),
+        }
+    }
+
+    pub(super) fn choose_recomps_folder(&mut self, folder: PathBuf) {
+        self.settings.recomps = Some(folder);
+        self.report(self.storage.save_settings(&self.settings));
+    }
+
+    pub(super) fn recomp_commands(&self, recomp: &'static Recomp) -> Commands {
+        let task = |task, row: Row| (Command::Recomp(task, recomp), row);
+        let mut list = Vec::new();
+        match (&recomp.install, recomp.installed(&self.recomps_root())) {
+            _ if self.transfers.installing(&transfer(recomp)) => {
+                list.push(task(Task::Cancel, row(t!("Cancelar a instalação"), "")));
+            }
+            (Some(_), Some(installed)) => {
+                list.push(task(Task::Library, row(t!("Ver na biblioteca"), "")));
+                list.push(task(Task::Install, row(t!("Procurar atualização"), installed.version)));
+                list.push(task(Task::Files, row(t!("Abrir a pasta"), "")));
+            }
+            (Some(recipe), None) => list.push(task(Task::Install, row(t!("Instalar"), recipe.effort().label()))),
+            (None, _) => {}
+        }
+        list.push((Command::Visit(&recomp.page), row(t!("Abrir a página do projeto"), web::host(&recomp.page))));
+        if let Some(proof) = &recomp.proof {
+            list.push((Command::Visit(proof), row(t!("Ver a prova"), web::host(proof))));
+        }
+        let systems: Vec<_> = recomp.systems.iter().map(|system| system.label()).collect();
+        list.push((Command::Info, row(t!("Situação"), state(recomp))));
+        list.push((Command::Info, row(t!("Console"), &recomp.console)));
+        list.push((Command::Info, row(t!("Funciona em"), systems.join(t!(" e ")))));
+        list.push((Command::Info, row(t!("Conferido em"), day(&recomp.checked))));
+        list
+    }
+
+    pub fn recomp_text(&self, recomp: &'static Recomp) -> (String, String) {
+        let text = match self.install_status(&transfer(recomp)) {
+            Some((status, _)) => status,
+            None if recomp.install.is_none() => {
+                t!(
+                    "{note} Precisa de: {needs}. Este só se instala pela página.",
+                    note = translate(&recomp.note),
+                    needs = translate(&recomp.needs)
+                )
+            }
+            None => t!("{note} Precisa de: {needs}.", note = translate(&recomp.note), needs = translate(&recomp.needs)),
+        };
+        (format!("{} · {}", recomp.game, recomp.project), text)
+    }
+
+    pub fn recomp_progress(&self, recomp: &Recomp) -> Option<f32> {
+        self.install_status(&transfer(recomp)).map(|(_, fraction)| fraction)
+    }
+
+    pub(super) fn run_recomp(&mut self, task: Task, recomp: &'static Recomp) {
+        match task {
+            Task::Show => self.panels.push(Panel::Recomp { recomp, selected: 0 }),
+            Task::Install if recomp.install.as_ref().is_some_and(|recipe| recipe.needs_file()) => {
+                self.open_files(Purpose::Recomp(recomp));
+            }
+            Task::Install => self.install_recomp(recomp, None),
+            Task::Cancel => _ = self.transfers.stop(&transfer(recomp)),
+            Task::Library => {
+                self.shelve(recomp);
+                self.panels.close_drawers();
+                self.open_page(recomp.game_id());
+            }
+            Task::Files => self.report(system::open(recomp.dir(&self.recomps_root()), "", None)),
+        }
+    }
+
+    /// `chosen` é o arquivo do jogo, para os projetos que o pedem já na instalação.
+    pub(super) fn install_recomp(&mut self, recomp: &'static Recomp, chosen: Option<PathBuf>) {
+        // Dois jogos do mesmo programa dividem a pasta: um download por vez.
+        if self.transfers.installing(&transfer(recomp)) {
+            return;
+        }
+        let root = self.recomps_root();
+        // A escolha automática vira fixa: um disco novo não pode mudar onde tudo está.
+        if self.settings.recomps.is_none() {
+            self.settings.recomps = Some(root.clone());
+            self.report(self.storage.save_settings(&self.settings));
+        }
+        let cancel = self.transfers.begin(&transfer(recomp));
+        self.background(move |_, tx| {
+            let mut notify = |download| _ = tx.send_blocking(Msg::Progress(transfer(recomp), download));
+            let result = plain(recomp.install(&root, chosen.as_deref(), &cancel, &mut notify));
+            _ = tx.send_blocking(Msg::RecompInstalled(recomp, result));
+        });
+    }
+
+    pub fn recomp_installed(&mut self, recomp: &'static Recomp, result: Result<Outcome, String>) {
+        self.transfers.finish(&transfer(recomp));
+        let name = &recomp.game;
+        let asks = recomp.install.as_ref().is_some_and(|recipe| !recipe.needs_file());
+        let text = match result {
+            Ok(Outcome::Done) if self.shelve(recomp) && asks => {
+                t!("{name} está na biblioteca. Ao abrir, ele pede a sua cópia do jogo", name)
+            }
+            Ok(Outcome::Done) => t!("{name} está pronto", name),
+            Ok(Outcome::Current) => t!("{name} já está na versão mais nova", name),
+            Ok(Outcome::Cancelled) => t!("Cancelei a instalação de {name}", name),
+            Err(problem) => format!("{name}: {problem}"),
+        };
+        self.notify_user(text);
+    }
+
+    /// Põe na biblioteca o que foi instalado. `false` quando já estava lá.
+    fn shelve(&mut self, recomp: &Recomp) -> bool {
+        let id = recomp.game_id();
+        if self.library.get(&id).is_some() {
+            return false;
+        }
+        let Some(game) = recomp.game(&self.recomps_root()) else { return false };
+        self.library.games.push(game);
+        self.dirty = true;
+        self.reorder(None);
+        self.download_art();
+        self.enrich_one(&id);
+        true
+    }
+
+    /// Dentro do app ou, com as páginas desligadas, no navegador da pessoa.
+    pub(super) fn visit(&mut self, url: &str, window: &Window) {
+        match self.uses_web() {
+            true => self.open_site(url.into(), window),
+            false => self.report(system::open(url, "", None)),
+        }
+    }
+}

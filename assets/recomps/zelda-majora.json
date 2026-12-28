@@ -1,0 +1,18 @@
+{
+  "game": "Zelda: Majora's Mask",
+  "title": "The Legend of Zelda: Majora's Mask",
+  "console": "N64",
+  "project": "2 Ship 2 Harkinian",
+  "page": "https://github.com/2ship2harkinian/2ship2harkinian",
+  "proof": "https://www.speedrun.com/The_Legend_of_Zelda_Majoras_Mask__2Ship2Harkinian",
+  "note": "Já terminado em 100% no próprio port, com vídeo conferido.",
+  "needs": "o jogo em arquivo, na versão americana",
+  "systems": ["windows", "linux"],
+  "install": {
+    "steps": [
+      { "do": "download", "package": "Win64" }
+    ],
+    "program": "2ship.exe"
+  },
+  "checked": "2026-12-28"
+}

@@ -1,0 +1,90 @@
+# O contador injetado é um arquivo à parte, que entra no jogo; `cargo build` faz os dois.
+[workspace]
+members = [".", "overlay"]
+default-members = [".", "overlay"]
+
+[package]
+name = "infinity"
+version = "1.0.0-teste.1"
+edition = "2024"
+default-run = "infinity"
+description = "Biblioteca de jogos com interface de console"
+
+[dependencies]
+anyhow = "1"
+async-channel = "2"
+base64 = "0.22"
+dirs = "6"
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+# O motor de tradução do Firefox em Rust puro; sem os recursos padrão, não precisa de compilador de C++.
+fxtranslate = { version = "=0.5.1", default-features = false, features = ["icu-segmenter", "lean-embed"] }
+gilrs = "0.11"
+gpui = "=0.3.0"
+# Os dois recursos são do Linux; no Windows não mudam nada.
+gpui_platform = { version = "=0.3.0", features = ["wayland", "x11"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+qrcode = { version = "0.14", default-features = false }
+raw-window-handle = "0.6"
+ring = "0.17"
+ruzstd = "0.7"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sevenz-rust2 = { version = "0.30", default-features = false, features = ["util"] }
+ureq = { version = "3", features = ["json"] }
+velopack = "1.2.161"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+# Para o COM do volume e do WebView2; é a versão que o GPUI já usa.
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_Audio_Endpoints", "Win32_System_Com"] }
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Media_Audio",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Security_Credentials",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Diagnostics_Etw",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Com",
+    "Win32_System_IO",
+    "Win32_System_JobObjects",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Pipes",
+    "Win32_System_Power",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_System_Time",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Input_XboxController",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[build-dependencies]
+embed-resource = "3"
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+strip = true

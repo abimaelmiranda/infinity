@@ -1,0 +1,16 @@
+{
+  "game": "inFAMOUS 2",
+  "console": "PS3",
+  "project": "inFAMOUS 2 Port",
+  "page": "https://github.com/SamiEnazi/infamous2-port",
+  "note": "Jogável e com versão nova quase toda semana, mas sem relato de campanha completa.",
+  "needs": "a cópia de PS3",
+  "systems": ["windows", "linux"],
+  "install": {
+    "steps": [
+      { "do": "download", "package": "Windows-full" }
+    ],
+    "program": "inFAMOUS 2.exe"
+  },
+  "checked": "2026-12-28"
+}

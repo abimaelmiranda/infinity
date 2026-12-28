@@ -1,0 +1,16 @@
+{
+  "game": "Shadow of the Colossus",
+  "console": "PS2",
+  "project": "Awakening of Mono",
+  "page": "https://github.com/awakening-of-mono/awakening-of-mono",
+  "note": "Saiu em 25/12/2026. O código está todo refeito, mas ainda não achei quem tenha terminado.",
+  "needs": "a imagem do disco europeu de PS2",
+  "systems": ["windows", "linux"],
+  "install": {
+    "steps": [
+      { "do": "download", "package": "windows-x86_64" }
+    ],
+    "program": "awakening_of_mono.exe"
+  },
+  "checked": "2026-12-28"
+}

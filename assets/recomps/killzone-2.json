@@ -1,0 +1,17 @@
+{
+  "game": "Killzone 2",
+  "console": "PS3",
+  "project": "K2XPC",
+  "page": "https://github.com/dodoflump/K2XPC",
+  "proof": "https://github.com/dodoflump/K2XPC#readme",
+  "note": "O projeto jogou a campanha da primeira missão à luta final.",
+  "needs": "a cópia de PS3, já decifrada, e as atualizações 1.28 e 1.29",
+  "systems": ["windows", "linux"],
+  "install": {
+    "steps": [
+      { "do": "download", "package": "K2XPC-" }
+    ],
+    "program": "K2XPC.exe"
+  },
+  "checked": "2026-12-28"
+}

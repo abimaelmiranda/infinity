@@ -1,0 +1,19 @@
+{
+  "game": "Perfect Dark",
+  "console": "N64",
+  "project": "Perfect Dark Port",
+  "page": "https://github.com/perfect-dark-pc-port/perfect_dark",
+  "proof": "https://github.com/perfect-dark-pc-port/perfect_dark#status",
+  "note": "O projeto diz que a campanha funciona por completo, com falhas pequenas.",
+  "needs": "o jogo em arquivo .z64, na versão americana 1.1",
+  "systems": ["windows", "linux"],
+  "install": {
+    "steps": [
+      { "do": "download", "package": "x86_64-windows" },
+      { "do": "copy", "to": "data/pd.ntsc-final.z64" }
+    ],
+    "file": ["z64"],
+    "program": "pd.x86_64.exe"
+  },
+  "checked": "2026-12-28"
+}

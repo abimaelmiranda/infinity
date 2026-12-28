@@ -1,0 +1,16 @@
+{
+  "game": "Mario Kart 64",
+  "console": "N64",
+  "project": "SpaghettiKart",
+  "page": "https://github.com/HarbourMasters/SpaghettiKart",
+  "note": "As corridas rodam bem, mas não achei quem tenha registrado todas as copas.",
+  "needs": "o jogo em arquivo, na versão americana",
+  "systems": ["windows", "linux"],
+  "install": {
+    "steps": [
+      { "do": "download", "package": "spaghetti-windows" }
+    ],
+    "program": "Spaghettify.exe"
+  },
+  "checked": "2026-12-28"
+}

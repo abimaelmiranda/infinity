@@ -1,0 +1,17 @@
+{
+  "game": "Sonic Unleashed",
+  "console": "Xbox 360",
+  "project": "Unleashed Recompiled",
+  "page": "https://github.com/hedge-dev/UnleashedRecomp",
+  "proof": "https://www.speedrun.com/unleashed_recompiled",
+  "note": "Há recordes da campanha feitos no próprio port, com vídeo conferido.",
+  "needs": "a cópia de Xbox 360 e a atualização do jogo",
+  "systems": ["windows", "linux"],
+  "install": {
+    "steps": [
+      { "do": "download", "package": "-Windows", "sha256": "65793fbf3bfa392703275d3a1759bea20bc3d62f3bb39b066b85e5e7fb2d5d32" }
+    ],
+    "program": "UnleashedRecomp.exe"
+  },
+  "checked": "2026-12-28"
+}

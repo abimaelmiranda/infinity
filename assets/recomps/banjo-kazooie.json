@@ -1,0 +1,17 @@
+{
+  "game": "Banjo-Kazooie",
+  "console": "N64",
+  "project": "Banjo: Recompiled",
+  "page": "https://github.com/BanjoRecomp/BanjoRecomp",
+  "proof": "https://www.speedrun.com/bkr",
+  "note": "Já terminado em 100% no próprio port, com vídeo conferido.",
+  "needs": "o jogo em arquivo, na versão americana 1.0",
+  "systems": ["windows", "linux"],
+  "install": {
+    "steps": [
+      { "do": "download", "package": "-Windows" }
+    ],
+    "program": "BanjoRecompiled.exe"
+  },
+  "checked": "2026-12-28"
+}

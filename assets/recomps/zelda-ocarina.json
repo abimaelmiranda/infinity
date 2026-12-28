@@ -1,0 +1,18 @@
+{
+  "game": "Zelda: Ocarina of Time",
+  "title": "The Legend of Zelda: Ocarina of Time",
+  "console": "N64",
+  "project": "Ship of Harkinian",
+  "page": "https://github.com/HarbourMasters/Shipwright",
+  "proof": "https://www.speedrun.com/Ship_of_Harkinian",
+  "note": "Há recordes da campanha feitos no próprio port, com vídeo conferido.",
+  "needs": "o jogo em arquivo, de cartucho ou do disco de GameCube",
+  "systems": ["windows", "linux"],
+  "install": {
+    "steps": [
+      { "do": "download", "package": "Win64" }
+    ],
+    "program": "soh.exe"
+  },
+  "checked": "2026-12-28"
+}

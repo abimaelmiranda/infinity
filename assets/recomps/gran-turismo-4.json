@@ -1,0 +1,16 @@
+{
+  "game": "Gran Turismo 4",
+  "console": "PS2",
+  "project": "GT4Recomp",
+  "page": "https://github.com/moesuito/gt4-staticrecomp",
+  "note": "Roda a 60 FPS com quase tudo funcionando. Não achei relato de carreira completa.",
+  "needs": "a imagem do disco americano de PS2, na versão 2.00",
+  "systems": ["windows"],
+  "install": {
+    "steps": [
+      { "do": "download", "package": "-portable", "beta": true }
+    ],
+    "program": "GT4Recomp.exe"
+  },
+  "checked": "2026-12-28"
+}

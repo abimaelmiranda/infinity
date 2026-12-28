@@ -1,0 +1,18 @@
+{
+  "game": "Zelda: Twilight Princess",
+  "title": "The Legend of Zelda: Twilight Princess",
+  "console": "GameCube",
+  "project": "Dusklight",
+  "page": "https://github.com/TwilitRealm/dusklight",
+  "proof": "https://www.speedrun.com/dusklight",
+  "note": "Já terminado em 100% no próprio port, com vídeo conferido.",
+  "needs": "a imagem do disco de GameCube ou Wii, menos o coreano",
+  "systems": ["windows", "linux"],
+  "install": {
+    "steps": [
+      { "do": "download", "package": "win32-x86_64" }
+    ],
+    "program": "dusklight.exe"
+  },
+  "checked": "2026-12-28"
+}

@@ -1,0 +1,17 @@
+{
+  "game": "Super Mario 64",
+  "console": "N64",
+  "project": "Ghostship",
+  "page": "https://github.com/HarbourMasters/Ghostship",
+  "proof": "https://github.com/HarbourMasters/Ghostship/issues/202",
+  "note": "Um jogador relatou ter terminado em 100%.",
+  "needs": "o jogo em arquivo, americano ou japonês",
+  "systems": ["windows", "linux"],
+  "install": {
+    "steps": [
+      { "do": "download", "package": "Win64" }
+    ],
+    "program": "Ghostship.exe"
+  },
+  "checked": "2026-12-28"
+}

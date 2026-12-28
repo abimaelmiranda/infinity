@@ -1,0 +1,18 @@
+{
+  "game": "God of War III",
+  "title": "God of War III Remastered",
+  "console": "PS4",
+  "project": "SpartanPort",
+  "page": "https://github.com/FelipePrado0/SpartanPort",
+  "proof": "https://github.com/FelipePrado0/SpartanPort/issues/1512",
+  "note": "Um jogador relatou ter ido do começo ao fim sem travar.",
+  "needs": "a cópia da versão remasterizada, do seu PS4",
+  "systems": ["windows", "linux"],
+  "install": {
+    "steps": [
+      { "do": "download", "package": "spartanport-windows" }
+    ],
+    "program": "SpartanPort.exe"
+  },
+  "checked": "2026-12-28"
+}
