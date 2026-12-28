@@ -27,12 +27,14 @@ pub struct Place {
     pub installed: bool,
 }
 
+/// Onde ele já está instalado, para atualizar.
+pub fn installed_place() -> Option<Place> {
+    current().map(|folder| Place { free: disks::free_space(&folder).unwrap_or(0), folder, installed: true })
+}
+
 /// As sugestões, com a melhor primeiro. Se ele já está instalado, é só lá: outra pasta deixaria duas cópias.
 pub fn places() -> Vec<Place> {
-    match current() {
-        Some(folder) => vec![Place { free: disks::free_space(&folder).unwrap_or(0), folder, installed: true }],
-        None => suggest(disks::list()),
-    }
+    installed_place().map_or_else(|| suggest(disks::list()), |place| vec![place])
 }
 
 /// Uma por disco do PC, do que tem mais espaço para o que tem menos.

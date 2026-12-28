@@ -54,7 +54,7 @@ São dois arquivos, e nenhum pede administrador:
 
 - `Infinity-Instalador.exe` mostra a licença, pergunta a pasta e instala, com a cara do app e pelo controle também.
   Sugere uma pasta `Infinity` em cada disco do PC, a do disco com mais espaço primeiro, e nunca usa uma que já tenha
-  outras coisas. Se o Infinity já está instalado, atualiza no mesmo lugar e mantém os dados.
+  outras coisas. Se o Infinity já está instalado, vai direto para a atualização, no mesmo lugar, e mantém os dados.
 - `Infinity-win-Portable.zip` é a mesma coisa sem instalar: extraia onde quiser.
 
 Nos dois, Configurações > Sobre procura, baixa e aplica as versões novas. Ao abrir, o Infinity só avisa que existe uma;

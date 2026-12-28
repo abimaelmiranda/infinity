@@ -53,6 +53,7 @@ impl Installer {
     pub fn title(&self) -> &'static str {
         match self.step {
             Step::License => t!("Instalar o Infinity"),
+            Step::Folder if self.updates() => t!("Atualizar o Infinity"),
             Step::Folder => t!("Onde instalar"),
             Step::Browse(_) => t!("Escolha a pasta"),
             Step::Working => t!("Instalando"),
@@ -77,7 +78,7 @@ impl Installer {
     }
 
     /// Há uma versão instalada, que esta vai trocar.
-    fn updates(&self) -> bool {
+    pub fn updates(&self) -> bool {
         self.places.iter().flatten().any(|place| place.installed)
     }
 
@@ -116,10 +117,11 @@ impl Installer {
             (Choice::Install(place.folder.clone()), row(label, t!("{space} livres", space = bytes(place.free))))
         };
         let mut list: Vec<_> = self.places.iter().flatten().map(place).collect();
-        // Com uma versão instalada, outra pasta deixaria duas.
-        if !self.updates() {
-            list.push((Choice::Browse, row(t!("Escolher outra pasta"), "")));
-        }
+        // Com uma versão instalada, outra pasta deixaria duas; e, sem a licença antes, é daqui que se sai.
+        list.push(match self.updates() {
+            true => (Choice::Quit, row(t!("Sair"), "")),
+            false => (Choice::Browse, row(t!("Escolher outra pasta"), "")),
+        });
         list
     }
 }

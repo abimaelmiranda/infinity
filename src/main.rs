@@ -5,7 +5,7 @@ mod ui;
 use gpui::{App, Bounds, Context, Render, TitlebarOptions, Window, WindowBounds, WindowOptions, prelude::*, px, size};
 use infinity::{
     crash, install,
-    installer::Payload,
+    installer::{self, Payload},
     language::Language,
     storage::Storage,
     system::{self, desktop, startup},
@@ -19,7 +19,9 @@ fn main() {
     // Até ler a escolha da pessoa, os avisos seguem o sistema.
     Language::of_system().activate();
     if let Some(payload) = Payload::find() {
-        return show(true, |window, cx| ui::installer::Installer::new(payload, window, cx));
+        // Antes da janela, para uma atualização não mostrar a licença por um instante.
+        let installed = installer::installed_place();
+        return show(true, |window, cx| ui::installer::Installer::new(payload, installed, window, cx));
     }
     let storage = match Storage::open() {
         Ok(storage) => storage,

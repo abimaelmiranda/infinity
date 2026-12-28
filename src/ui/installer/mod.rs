@@ -1,4 +1,4 @@
-//! O instalador: a licença, a pasta e pronto. `steps` diz o que cada passo mostra e oferece; aqui ele anda.
+//! O instalador: a licença, a pasta e pronto. Quem atualiza já aceitou a licença e começa na pasta. `steps` diz o que cada passo mostra e oferece; aqui ele anda.
 //!
 //! É outra janela do mesmo executável, aberta quando ele leva o pacote junto.
 //!
@@ -56,7 +56,8 @@ pub struct Installer {
 }
 
 impl Installer {
-    pub fn new(payload: Payload, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    /// `installed` diz onde já há um Infinity, que este vai atualizar.
+    pub fn new(payload: Payload, installed: Option<Place>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let (tx, rx) = async_channel::unbounded();
         cx.spawn(async move |this, cx| {
             while let Ok(msg) = rx.recv().await {
@@ -90,9 +91,9 @@ impl Installer {
         focus.focus(window, cx);
         let installer = Self {
             payload,
-            step: Step::License,
+            step: if installed.is_some() { Step::Folder } else { Step::License },
             selected: 0,
-            places: None,
+            places: installed.map(|place| vec![place]),
             entries: Vec::new(),
             loading: false,
             folder: PathBuf::new(),
@@ -106,7 +107,9 @@ impl Installer {
             tx,
         };
         // Um disco dormindo demora a responder; a pessoa lê a licença enquanto isso.
-        installer.background(|| Msg::Places(installer::places()));
+        if installer.places.is_none() {
+            installer.background(|| Msg::Places(installer::places()));
+        }
         installer
     }
 
@@ -196,12 +199,12 @@ impl Installer {
 
     fn back(&mut self) {
         match &self.step {
-            Step::Folder => self.go(Step::License, -1.),
+            Step::Folder if !self.updates() => self.go(Step::License, -1.),
             Step::Browse(trail) => match trail.split_last() {
                 Some((_, above)) => self.browse(above.to_vec(), -1.),
                 None => self.go(Step::Folder, -1.),
             },
-            Step::License | Step::Working | Step::Done | Step::Opening => {}
+            Step::Folder | Step::License | Step::Working | Step::Done | Step::Opening => {}
         }
     }
 

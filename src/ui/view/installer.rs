@@ -79,6 +79,7 @@ impl Installer {
     fn hints(&self) -> Vec<(Press, &'static str)> {
         match self.step {
             Step::Working | Step::Opening => Vec::new(),
+            Step::Folder if self.updates() => vec![(Press::Confirm, t!("Confirmar"))],
             Step::License | Step::Done => vec![(Press::Confirm, t!("Confirmar"))],
             Step::Folder | Step::Browse(_) => vec![(Press::Confirm, t!("Confirmar")), (Press::Back, t!("Voltar"))],
         }

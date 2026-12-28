@@ -5,7 +5,7 @@
 mod folder;
 mod payload;
 
-pub use folder::{Place, choose, places};
+pub use folder::{Place, choose, installed_place, places};
 pub use payload::Payload;
 
 use crate::{
@@ -25,7 +25,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// A licença do projeto, que a pessoa aceita antes de instalar.
+/// A licença do projeto, que a pessoa aceita ao instalar; quem atualiza já a aceitou.
 pub const LICENSE: &str = include_str!("../../LICENSE");
 
 /// O nome no registro do sistema; o mesmo `--packId` de `tools/instalador.ps1`.

@@ -54,8 +54,8 @@ There are two files, and neither asks for administrator rights:
 
 - `Infinity-Instalador.exe` shows the license, asks for the folder and installs, with the app's look and on the
   controller too. It suggests an `Infinity` folder on each of the PC's drives, starting with the one with the most
-  space, and never uses one that already has other things in it. If Infinity is already installed, it updates in place
-  and keeps the data.
+  space, and never uses one that already has other things in it. If Infinity is already installed, it goes
+  straight to the update, in the same place, and keeps the data.
 - `Infinity-win-Portable.zip` is the same thing without installing: extract it wherever you like.
 
 In both, Settings > About looks for, downloads and applies new versions. When it opens, Infinity only tells you there is
