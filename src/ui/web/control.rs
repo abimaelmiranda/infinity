@@ -27,7 +27,12 @@ impl Launcher {
         let handle = desktop::handle(window).unwrap_or_default();
         match action {
             Action::Menu => self.leave_web(window, cx),
-            Action::Back if self.pad.is_none() || !open.browser.back() => self.leave_web(window, cx),
+            Action::Back => {
+                let stays = if self.pad.is_some() { open.browser.back() } else { open.browser.close_popup() };
+                if !stays {
+                    self.leave_web(window, cx);
+                }
+            }
             Action::Options if self.web.way_out().is_some() => self.go_outside(window, cx),
             // Daqui para baixo é o controle; o teclado e o mouse já falam direto com a página.
             _ if self.pad.is_none() => open.browser.focus(),
@@ -47,7 +52,7 @@ impl Launcher {
             Action::Right => input::press(Key::Right),
             Action::Up => input::press(Key::Up),
             Action::Down => input::press(Key::Down),
-            Action::Back | Action::Options => {}
+            Action::Options => {}
         }
     }
 }

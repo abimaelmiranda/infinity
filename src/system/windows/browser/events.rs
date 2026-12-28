@@ -1,5 +1,8 @@
 //! O que uma página pode fazer e o que ela conta para o app.
-use super::Send;
+use super::{
+    Send,
+    popup::{self, Place},
+};
 use crate::{system::browser::Event, t};
 use webview2_com::{
     AcceleratorKeyPressedEventHandler, AddScriptToExecuteOnDocumentCreatedCompletedHandler,
@@ -14,16 +17,29 @@ const ESCAPE: u32 = 0x1B;
 const F11: u32 = 0x7A;
 
 /// Avisa quando a pessoa clica em um campo de texto, para o teclado virtual abrir.
-const WATCH_FIELDS: PCWSTR = w!(r#"addEventListener('click', event => {
+const WATCH_FIELDS: &str = r#"addEventListener('click', event => {
     const field = event.composedPath()[0]?.closest?.('input, textarea, [contenteditable=""], [contenteditable="true"]');
     const pressed = /^(button|submit|reset|checkbox|radio|range|file|color|image|hidden)$/;
     if (field && !pressed.test(field.type)) chrome.webview.postMessage('campo');
-}, true)"#);
+}, true);"#;
+/// O controle já é o cursor e o teclado. Um site que também o lesse andaria sozinho pelos campos enquanto a pessoa
+/// escolhe as letras, como o login da Epic faz.
+const OWN_THE_PAD: &str = r#"(reads => {
+    const read = Navigator.prototype.getGamepads;
+    if (!read) return;
+    const writing = () => document.activeElement?.matches?.('input, textarea, [contenteditable=""], [contenteditable="true"]');
+    Navigator.prototype.getGamepads = function () {
+        return reads && !writing() ? read.call(this) : [null, null, null, null];
+    };
+    const hide = event => { if (!reads) event.stopImmediatePropagation(); };
+    for (const name of ['gamepadconnected', 'gamepaddisconnected']) addEventListener(name, hide, true);
+})"#;
 const READ_PAGE: PCWSTR = w!("document.body.innerText");
 
 /// Tira o que abriria janelas do sistema ou não faz sentido em um console.
-pub(super) unsafe fn limit(view: &ICoreWebView2) -> windows::core::Result<()> {
+pub(super) unsafe fn limit(view: &ICoreWebView2, place: &Place) -> windows::core::Result<()> {
     let mut token = 0;
+    let opener = place.clone();
     unsafe {
         let settings = view.Settings()?;
         settings.SetIsStatusBarEnabled(false)?;
@@ -41,12 +57,12 @@ pub(super) unsafe fn limit(view: &ICoreWebView2) -> windows::core::Result<()> {
             &mut token,
         )?;
         view.add_NewWindowRequested(
-            &NewWindowRequestedEventHandler::create(Box::new(|view, args| {
+            &NewWindowRequestedEventHandler::create(Box::new(move |view, args| {
                 let (Some(view), Some(args)) = (view, args) else { return Ok(()) };
                 let features = args.cast::<ICoreWebView2NewWindowRequestedEventArgs2>()?.WindowFeatures()?;
                 // Uma janelinha com tamanho certo costuma ser um login, que precisa conversar com a página de origem.
                 if flag(|out| features.HasSize(out)) {
-                    return Ok(());
+                    return popup::adopt(&view, args, opener.clone());
                 }
                 args.SetHandled(true)?;
                 view.Navigate(&HSTRING::from(text(|out| args.Uri(out))))
@@ -60,15 +76,11 @@ pub(super) unsafe fn listen(
     controller: &ICoreWebView2Controller,
     view: &ICoreWebView2,
     awaited: Option<&'static str>,
-    send: &Send,
+    place: &Place,
 ) -> windows::core::Result<()> {
     let mut token = 0;
-    let sender = || send.clone();
+    let sender = || place.send.clone();
     unsafe {
-        view.AddScriptToExecuteOnDocumentCreated(
-            WATCH_FIELDS,
-            &AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(|_, _| Ok(()))),
-        )?;
         let send = sender();
         view.add_WebMessageReceived(
             &WebMessageReceivedEventHandler::create(Box::new(move |_, args| {
@@ -79,21 +91,21 @@ pub(super) unsafe fn listen(
             })),
             &mut token,
         )?;
-        let send = sender();
+        let page = place.clone();
         view.add_DocumentTitleChanged(
             &DocumentTitleChangedEventHandler::create(Box::new(move |view, _| {
-                if let Some(view) = view {
-                    send(Event::Title(text(|out| view.DocumentTitle(out))));
+                if let Some(view) = view.filter(|_| page.is_top()) {
+                    (page.send)(Event::Title(text(|out| view.DocumentTitle(out))));
                 }
                 Ok(())
             })),
             &mut token,
         )?;
-        let send = sender();
+        let page = place.clone();
         view.add_SourceChanged(
             &SourceChangedEventHandler::create(Box::new(move |view, _| {
-                if let Some(view) = view {
-                    send(Event::Address(text(|out| view.Source(out))));
+                if let Some(view) = view.filter(|_| page.is_top()) {
+                    (page.send)(Event::Address(text(|out| view.Source(out))));
                 }
                 Ok(())
             })),
@@ -125,6 +137,23 @@ pub(super) unsafe fn listen(
         }
     }
     Ok(())
+}
+
+/// Prepara os scripts que entram em toda página, e chama `ready` quando a próxima já os terá.
+pub(super) unsafe fn watch(
+    view: &ICoreWebView2,
+    reads_pad: bool,
+    ready: impl FnOnce() -> windows::core::Result<()> + 'static,
+) -> windows::core::Result<()> {
+    let script = HSTRING::from(format!("{WATCH_FIELDS}\n{OWN_THE_PAD}({reads_pad});"));
+    let handler = AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(move |_, _| ready()));
+    unsafe { view.AddScriptToExecuteOnDocumentCreated(&script, &handler) }
+}
+
+/// Conta de novo o nome e o endereço, quando a página volta a ser a da tela.
+pub(super) unsafe fn announce(view: &ICoreWebView2, send: &Send) {
+    send(Event::Title(text(|out| unsafe { view.DocumentTitle(out) })));
+    send(Event::Address(text(|out| unsafe { view.Source(out) })));
 }
 
 /// Esc e F11 são do app; as outras teclas, da página.

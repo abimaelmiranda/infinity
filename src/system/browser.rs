@@ -17,6 +17,8 @@ pub enum Event {
     /// Esc no teclado.
     Leave,
     Fullscreen,
+    /// Uma janelinha da página abriu ou fechou.
+    Popup,
     /// O texto da página esperada; veja [`Visit::awaited`].
     Text(String),
     /// Os cookies de [`Visit::forget`] foram apagados.
@@ -36,6 +38,8 @@ pub struct Visit {
     pub url: String,
     /// Não deixa nada no disco.
     pub private: bool,
+    /// A página pode ler o controle, menos com um campo de texto em uso. Sem isto, ele é só do app.
+    pub reads_pad: bool,
     /// Início do endereço que interessa: ao chegar nele, o texto da página vem em [`Event::Text`].
     pub awaited: Option<&'static str>,
     /// Entram antes de a página abrir.
@@ -49,7 +53,8 @@ pub struct Browser(os::browser::Browser);
 
 impl Browser {
     /// `window` é a janela que vai mostrar a página, e `folder`, onde ficam os dados dela.
-    /// A página não abre janelas, não baixa arquivos e não recebe permissões, como câmera e localização.
+    /// O que seria outra janela abre no mesmo lugar. A página não baixa arquivos e não recebe permissões, como câmera e
+    /// localização.
     pub fn open(window: Handle, folder: &Path, visit: Visit, send: impl Fn(Event) + 'static) -> Result<Self> {
         os::browser::Browser::open(window, folder, visit, send).map(Self)
     }
@@ -74,9 +79,14 @@ impl Browser {
         self.0.reveal_field();
     }
 
-    /// Volta uma página; `false` se esta é a primeira.
+    /// Volta uma página, ou fecha a janelinha; `false` se esta é a primeira.
     pub fn back(&self) -> bool {
         self.0.back()
+    }
+
+    /// Fecha a janelinha que a página abriu; `false` se não há.
+    pub fn close_popup(&self) -> bool {
+        self.0.close_popup()
     }
 
     pub fn forward(&self) {

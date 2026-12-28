@@ -100,7 +100,7 @@ impl Launcher {
     }
 
     pub fn open_site(&mut self, url: String, window: &Window) {
-        self.open_visit(Visit { url, ..Visit::default() }, Purpose::Site, window);
+        self.open_visit(Visit { url, reads_pad: true, ..Visit::default() }, Purpose::Site, window);
     }
 
     fn open_visit(&mut self, visit: Visit, purpose: Purpose, window: &Window) {
@@ -204,7 +204,7 @@ impl Launcher {
             Event::Field => {}
             Event::Leave if shown => {
                 self.pad = None;
-                if self.keyboard.take().is_none() {
+                if self.keyboard.take().is_none() && !open.browser.close_popup() {
                     self.leave_web(window, cx);
                     self.cue(Cue::Back);
                 }
@@ -216,6 +216,8 @@ impl Launcher {
                 self.notify_user(t!("Entrando na Epic…"));
                 self.start_epic_login(page);
             }
+            // O campo que estava sendo escrito ficou na outra página.
+            Event::Popup => self.keyboard = None,
             Event::Forgotten => {}
             Event::Failed(problem) => {
                 self.close_web();

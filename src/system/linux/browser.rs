@@ -36,6 +36,10 @@ impl Browser {
         match self.0 {}
     }
 
+    pub fn close_popup(&self) -> bool {
+        match self.0 {}
+    }
+
     pub fn forward(&self) {
         match self.0 {}
     }
