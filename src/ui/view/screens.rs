@@ -93,7 +93,10 @@ impl Launcher {
             _ => ("carrossel", self.artwork_view(index, s, cx)?),
         };
         let enter = Animation::new(Duration::from_millis(320)).with_easing(ease_out_quint());
-        let view = div().absolute().size_full().occlude().bg(rgb(s.theme.ground)).child(self.decor(s)).child(content);
+        // A arte vem antes do desenho do tema: por cima, ela o cortaria em uma linha onde termina.
+        let art = matches!(self.panels[index], Panel::Page { .. } | Panel::Product { .. }).then(|| self.backdrop(s));
+        let view = div().absolute().size_full().occlude().bg(rgb(s.theme.ground));
+        let view = view.children(art).child(self.decor(s)).child(content);
         Some(view.with_animation(name, enter, |view, t| view.opacity(t)).into_any_element())
     }
 

@@ -237,11 +237,14 @@ impl Launcher {
                 linear_color_stop(alpha(ground, if s.theme.light { 0.92 } else { 0.82 }), 0.),
                 linear_color_stop(alpha(ground, 0.), if s.theme.light { 0.8 } else { 0.62 }),
             )))
-            .child(div().absolute().size_full().bg(linear_gradient(
-                180.,
-                linear_color_stop(alpha(ground, 0.), 0.35),
-                linear_color_stop(ground, 1.),
-            )))
+            // Dois véus juntos chegam ao fim devagar; um só deixaria uma linha onde a arte acaba.
+            .children([0.25, 0.4].map(|start| {
+                div().absolute().size_full().bg(linear_gradient(
+                    180.,
+                    linear_color_stop(alpha(ground, 0.), start),
+                    linear_color_stop(ground, 1.),
+                ))
+            }))
             // Mantém as abas e o relógio legíveis sobre fundos claros.
             .when(!self.has_page(), |d| {
                 d.child(div().absolute().top_0().w_full().h(s.px(190.)).bg(linear_gradient(

@@ -59,9 +59,8 @@ impl Launcher {
         let Panel::Page { id, selected, size } = &self.panels[index] else { return None };
         let (selected, size, game) = (*selected, *size, self.library.get(id)?.clone());
         let cover = self.picture(&game.art.cover, ArtKind::Cover);
-        let backdrop = self.backdrop(s);
         Some(
-            div().absolute().size_full().child(backdrop).child(
+            div().absolute().size_full().child(
                 div()
                     .absolute()
                     .left(s.px(MARGIN))

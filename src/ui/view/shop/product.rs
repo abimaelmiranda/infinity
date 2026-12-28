@@ -36,9 +36,8 @@ impl Launcher {
         let Panel::Product { id, selected } = &self.panels[index] else { return None };
         let (selected, product) = (*selected, self.shop.product(id)?.clone());
         let cover = self.picture(&product.art.cover, ArtKind::Cover);
-        let backdrop = self.backdrop(s);
         Some(
-            div().absolute().size_full().child(backdrop).child(
+            div().absolute().size_full().child(
                 div()
                     .absolute()
                     .left(s.px(MARGIN))
