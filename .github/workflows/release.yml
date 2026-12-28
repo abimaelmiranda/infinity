@@ -48,7 +48,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -yq clang cmake pkg-config libudev-dev libxkbcommon-dev libxkbcommon-x11-dev \
             libwayland-dev libxcb1-dev libx11-xcb-dev libfontconfig-dev libfreetype-dev squashfs-tools \
-            xvfb xdotool imagemagick mesa-vulkan-drivers
+            xvfb xdotool openbox imagemagick mesa-vulkan-drivers
       - name: Montar
         run: |
           set -o pipefail
@@ -59,18 +59,23 @@ jobs:
           chmod +x target/instalador/*.AppImage
           export INFINITY_HOME="$RUNNER_TEMP/dados" APPIMAGE_EXTRACT_AND_RUN=1
           cat > abre.sh <<'FIM'
+          openbox &
+          sleep 2
           target/instalador/*.AppImage --janela > app.txt 2>&1 &
           sleep 25
-          import -window root tela.png || true
-          xdotool search --name '^Infinity$'
+          import -window root tela.png
+          xdotool search --onlyvisible --name '^Infinity$'
           FIM
           xvfb-run -a -s '-screen 0 1280x720x24' bash abre.sh ||
             { echo "::error::não abriu%0A$(tail -30 app.txt | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
           cores=$(identify -format '%k' tela.png)
+          # Uma janela aberta e vazia também é uma falha.
+          [ "$cores" -gt 50 ] ||
+            { echo "::error::abriu sem desenhar, com $cores cores%0A$(tail -30 app.txt | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
           echo "::notice::abriu, com $cores cores na tela"
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: tela-linux, path: tela.png, if-no-files-found: ignore }
+        with: { name: tela-linux, path: "tela.png\napp.txt", if-no-files-found: ignore }
       - uses: actions/upload-artifact@v7
         with: { name: linux, path: target/instalador, if-no-files-found: error }
 
@@ -82,10 +87,16 @@ jobs:
       - run: |
           sudo apt-get update -q
           sudo apt-get install -yq clang cmake pkg-config libudev-dev libxkbcommon-dev libxkbcommon-x11-dev \
-            libwayland-dev libxcb1-dev libx11-xcb-dev libfontconfig-dev libfreetype-dev
+            libwayland-dev libxcb1-dev libx11-xcb-dev libfontconfig-dev libfreetype-dev \
+            libarchive-tools libsecret-tools gnome-keyring dbus-x11
+      # O cofre é de verdade: um chaveiro vazio, só desta máquina.
       - run: |
           set -o pipefail
-          cargo test --workspace 2>&1 | tee testes.txt ||
+          cat > testa.sh <<'FIM'
+          echo -n teste | gnome-keyring-daemon --unlock --components=secrets > /dev/null
+          cargo test --workspace
+          FIM
+          dbus-run-session -- bash testa.sh 2>&1 | tee testes.txt ||
             { echo "::error::$(grep -E 'FAILED|panicked|^error' -A3 testes.txt | head -50 | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
 
   publicar:

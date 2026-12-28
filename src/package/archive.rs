@@ -11,7 +11,9 @@ use std::{
 pub(crate) fn inside(dir: &Path, name: &str) -> Option<PathBuf> {
     let name = name.replace('\\', "/");
     let path = Path::new(&name);
-    path.components().all(|part| matches!(part, Component::Normal(_) | Component::CurDir)).then(|| dir.join(path))
+    // Dois-pontos são de um disco ou de um conteúdo escondido no arquivo, coisas que um pacote não tem.
+    let stays = path.components().all(|part| matches!(part, Component::Normal(_) | Component::CurDir));
+    (stays && !name.contains(':')).then(|| dir.join(path))
 }
 
 pub(crate) fn unpack(archive: &Path, target: &Path, seven: bool) -> Result<()> {
@@ -112,7 +114,7 @@ pub(crate) mod tests {
         fs::write(&archive, zip_with(&[("../fora.txt", "x")])).unwrap();
         assert!(unpack(&archive, &dir.path().join("dentro"), false).is_err());
         assert!(!dir.path().join("fora.txt").exists());
-        for name in ["C:\\x", "/x", "a/../../x", "\\\\servidor\\x"] {
+        for name in ["C:\\x", "/x", "a/../../x", "\\\\servidor\\x", "a.txt:b"] {
             assert!(inside(dir.path(), name).is_none(), "{name}");
         }
     }
@@ -127,12 +129,13 @@ pub(crate) mod tests {
         assert_eq!(fs::read(single_folder(target).join("pasta/a.txt")).unwrap(), b"x");
     }
 
-    /// O `tar` do Windows cria o 7z.
+    /// O `tar` do Windows cria o 7z; no Linux, o `bsdtar`, que é o mesmo programa.
     #[test]
     fn abre_7z() {
         let dir = tempfile::tempdir().unwrap();
         write(dir.path().join("mGBA-1/mGBA.exe"), b"programa");
-        let tar = Path::new(&std::env::var_os("SystemRoot").unwrap()).join("System32/tar.exe");
+        let windows = std::env::var_os("SystemRoot");
+        let tar = windows.map_or("bsdtar".into(), |root| Path::new(&root).join("System32/tar.exe"));
         let made = std::process::Command::new(tar)
             .current_dir(dir.path())
             .args(["--format", "7zip", "-cf", "a.7z", "mGBA-1"])

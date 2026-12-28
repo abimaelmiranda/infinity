@@ -250,10 +250,13 @@ mod tests {
     }
 
     #[test]
-    fn abre_ou_explica_a_falta_de_permissao() {
+    fn abre_ou_explica_por_que_nao() {
         match Counter::start() {
             Ok(counter) => assert!(is_allowed() && counter.read(&[0], true).is_none()),
-            Err(error) => assert!(error.to_string().contains("permissão"), "{error:#}"),
+            Err(error) => {
+                let reason = error.to_string();
+                assert!(reason.contains("permissão") || reason.contains("no Linux"), "{error:#}");
+            }
         }
     }
 }

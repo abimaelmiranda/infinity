@@ -175,11 +175,11 @@ mod tests {
     #[test]
     fn titulos() {
         let title = |path: &str| guess_title(Path::new(path));
-        assert_eq!(title(r"D:\Games\GTA - The Original Trilogy\Launcher.exe"), "GTA - The Original Trilogy");
-        assert_eq!(title(r"D:\x\HollowKnight.exe"), "Hollow Knight");
-        assert_eq!(title(r"D:\x\Stray-Win64-Shipping.exe"), "Stray");
-        assert_eq!(title(r"D:\x\gta-sa.exe"), "Grand Theft Auto: San Andreas");
-        assert_eq!(title(r"D:\Celeste [FitGirl]\game.exe"), "Celeste");
+        assert_eq!(title("D:/Games/GTA - The Original Trilogy/Launcher.exe"), "GTA - The Original Trilogy");
+        assert_eq!(title("D:/x/HollowKnight.exe"), "Hollow Knight");
+        assert_eq!(title("D:/x/Stray-Win64-Shipping.exe"), "Stray");
+        assert_eq!(title("D:/x/gta-sa.exe"), "Grand Theft Auto: San Andreas");
+        assert_eq!(title("D:/Celeste [FitGirl]/game.exe"), "Celeste");
     }
 
     #[test]
@@ -202,8 +202,8 @@ mod tests {
 
     #[test]
     fn pasta_generica_nao_e_vigiada() {
-        assert!(watch_dir(Path::new(r"C:\Users\x\Downloads\a.exe")).is_none());
-        assert!(watch_dir(Path::new(r"C:\a.exe")).is_none());
-        assert!(watch_dir(Path::new(r"D:\Games\Celeste\a.exe")).is_some());
+        assert!(watch_dir(Path::new("C:/Users/x/Downloads/a.exe")).is_none());
+        assert!(watch_dir(Path::new("/a.exe")).is_none());
+        assert!(watch_dir(Path::new("D:/Games/Celeste/a.exe")).is_some());
     }
 }
