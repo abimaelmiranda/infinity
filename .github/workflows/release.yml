@@ -1,0 +1,111 @@
+# Monta o Infinity para Windows e Linux. Uma etiqueta como v1.0.0-beta.1 também publica o release, com o texto de
+# docs/releases; um final como -beta.1 o marca como versão de teste.
+name: Montar e publicar
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['**.md', 'docs/images/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VPK: 1.2.161
+  REPOSITORIO: https://github.com/${{ github.repository }}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with: { dotnet-version: 10.0.x }
+      - run: dotnet tool install --global vpk --version $env:VPK
+      - run: rustup update stable; rustup default stable; rustup target add i686-pc-windows-msvc
+      - run: .\tools\instalador.ps1 -Repositorio $env:REPOSITORIO
+      - name: Juntar os símbolos
+        run: Compress-Archive target\simbolos\* target\instalador\Infinity-simbolos-win.zip
+      - uses: actions/upload-artifact@v7
+        with: { name: windows, path: target/instalador, if-no-files-found: error }
+
+  linux:
+    # O mais antigo que serve: o app abre em sistemas com a glibc desta versão ou mais nova.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with: { dotnet-version: 10.0.x }
+      - run: dotnet tool install --global vpk --version $VPK
+      - run: rustup update stable && rustup default stable
+      - name: Bibliotecas do sistema
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq clang cmake pkg-config libudev-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libxcb1-dev libx11-xcb-dev libfontconfig-dev libfreetype-dev squashfs-tools \
+            xvfb xdotool imagemagick mesa-vulkan-drivers
+      - name: Montar
+        run: |
+          set -o pipefail
+          tools/instalador.sh "$REPOSITORIO" 2>&1 | tee montagem.txt ||
+            { echo "::error::$(grep -E -A6 '^error|ERR|FTL' montagem.txt | head -40 | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+      - name: Abrir em uma tela virtual
+        run: |
+          chmod +x target/instalador/*.AppImage
+          export INFINITY_HOME="$RUNNER_TEMP/dados" APPIMAGE_EXTRACT_AND_RUN=1
+          cat > abre.sh <<'FIM'
+          target/instalador/*.AppImage --janela > app.txt 2>&1 &
+          sleep 25
+          import -window root tela.png || true
+          xdotool search --name '^Infinity$'
+          FIM
+          xvfb-run -a -s '-screen 0 1280x720x24' bash abre.sh ||
+            { echo "::error::não abriu%0A$(tail -30 app.txt | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+          cores=$(identify -format '%k' tela.png)
+          echo "::notice::abriu, com $cores cores na tela"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: tela-linux, path: tela.png, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        with: { name: linux, path: target/instalador, if-no-files-found: error }
+
+  testes-linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup update stable && rustup default stable
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq clang cmake pkg-config libudev-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libxcb1-dev libx11-xcb-dev libfontconfig-dev libfreetype-dev
+      - run: |
+          set -o pipefail
+          cargo test --workspace 2>&1 | tee testes.txt ||
+            { echo "::error::$(grep -E 'FAILED|panicked|^error' -A3 testes.txt | head -50 | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+
+  publicar:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: pronto }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          versao="${GITHUB_REF_NAME#v}"
+          grep -q "^version = \"$versao\"$" Cargo.toml || { echo "::error::a etiqueta não é a versão do Cargo.toml"; exit 1; }
+          teste=(); case "$versao" in *-*) teste=(--prerelease);; esac
+          shopt -s nullglob
+          arquivos=(pronto/windows/*.{exe,zip,nupkg} pronto/windows/releases.*.json
+                    pronto/linux/*.{AppImage,nupkg} pronto/linux/releases.*.json)
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Infinity $versao" \
+            --notes-file "docs/releases/$versao.md" "${teste[@]}" "${arquivos[@]}"
