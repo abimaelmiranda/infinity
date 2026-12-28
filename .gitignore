@@ -1,3 +1,24 @@
+# Compilação
 /target
-# Baixado à parte; veja o README.
-/vendor/*.exe
+
+# Baixado à parte; veja docs/development.md
+/vendor
+
+# Só deste PC: planos e anotações
+/IDEIAS.md
+
+# Dados do app e o que ele guarda ao falhar
+/dados
+/falhas
+*.dmp
+*.log
+
+# Editores e sistema
+.vscode/
+.idea/
+.vs/
+.claude/
+*.swp
+Thumbs.db
+Desktop.ini
+.DS_Store

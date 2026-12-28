@@ -1,0 +1,2 @@
+# Scripts do Linux não rodam com o fim de linha do Windows
+*.sh text eol=lf
