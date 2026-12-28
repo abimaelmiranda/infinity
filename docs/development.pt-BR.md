@@ -178,11 +178,13 @@ cargo test --lib lista_bate_com_a_versao_nova -- --ignored --nocapture
 
 ## Linux
 
-O app inteiro compila para o Linux, mas ainda **não rodou em um**. O que é do sistema está em `src/system/linux`, com os
-mesmos arquivos de `src/system/windows`; um teste garante que ninguém fora dali fale com um sistema direto.
+A cada envio, o GitHub Actions monta o AppImage, abre-o em uma tela virtual e roda os testes no Ubuntu, mas **ninguém
+jogou nele ainda**. O que é do sistema está em `src/system/linux`, com os mesmos arquivos de `src/system/windows`; um
+teste garante que ninguém fora dali fale com um sistema direto.
 
-- **Escrito, falta testar**: Steam do sistema ou em Flatpak, jogos da Epic pelo Legendary, controle e botão Home, cofre
-  (Secret Service), volume (PipeWire), discos, energia, início automático, uso e temperatura do PC.
+- **Testado só pelo Actions**: a abertura, a primeira tela e o cofre (Secret Service).
+- **Escrito, falta testar**: Steam do sistema ou em Flatpak, jogos da Epic pelo Legendary, controle e botão Home, volume
+  (PipeWire), discos, energia, início automático, uso e temperatura do PC.
 - **Jogos de Windows**: abrem com o Proton pelo [UMU](https://github.com/Open-Wine-Components/umu-launcher), cada um com
   o próprio prefixo. O app usa o GE-Proton mais novo que achar na Steam; sem nenhum, o UMU baixa o dele.
 - **Falta fazer**: achar a janela do jogo (e, com ela, o painel do Home), páginas da web, FPS e emuladores.

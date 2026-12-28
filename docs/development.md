@@ -185,12 +185,13 @@ cargo test --lib lista_bate_com_a_versao_nova -- --ignored --nocapture
 
 ## Linux
 
-The whole app compiles for Linux, but it **has not run on one yet**. What belongs to the system is in
-`src/system/linux`, with the same files as `src/system/windows`; a test makes sure nothing outside it talks to a system
-directly.
+On every push, GitHub Actions builds the AppImage, opens it on a virtual screen and runs the tests on Ubuntu, but
+**nobody has played on it yet**. What belongs to the system is in `src/system/linux`, with the same files as
+`src/system/windows`; a test makes sure nothing outside it talks to a system directly.
 
+- **Tested only by Actions**: opening, the first screen and the vault (Secret Service).
 - **Written, not tested**: Steam from the system or Flatpak, Epic games through Legendary, controller and Home button,
-  vault (Secret Service), volume (PipeWire), drives, power, starting with the PC, PC usage and temperature.
+  volume (PipeWire), drives, power, starting with the PC, PC usage and temperature.
 - **Windows games**: they open with Proton through [UMU](https://github.com/Open-Wine-Components/umu-launcher), each
   with its own prefix. The app uses the newest GE-Proton it finds in Steam; with none, UMU downloads its own.
 - **Still to do**: finding the game's window (and, with it, the Home panel), web pages, FPS and emulators.

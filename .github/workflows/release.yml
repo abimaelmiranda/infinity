@@ -48,7 +48,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -yq clang cmake pkg-config libudev-dev libxkbcommon-dev libxkbcommon-x11-dev \
             libwayland-dev libxcb1-dev libx11-xcb-dev libfontconfig-dev libfreetype-dev squashfs-tools \
-            xvfb xdotool openbox imagemagick mesa-vulkan-drivers
+            xvfb xdotool openbox imagemagick libegl1 libgl1-mesa-dri
       - name: Montar
         run: |
           set -o pipefail
@@ -58,6 +58,8 @@ jobs:
         run: |
           chmod +x target/instalador/*.AppImage
           export INFINITY_HOME="$RUNNER_TEMP/dados" APPIMAGE_EXTRACT_AND_RUN=1
+          # O Vulkan simulado deste Ubuntu só mostra preto; sem ele, o app usa o OpenGL.
+          export VK_ICD_FILENAMES=/nenhum VK_DRIVER_FILES=/nenhum
           cat > abre.sh <<'FIM'
           openbox &
           sleep 2
@@ -68,9 +70,9 @@ jobs:
           FIM
           xvfb-run -a -s '-screen 0 1280x720x24' bash abre.sh ||
             { echo "::error::não abriu%0A$(tail -30 app.txt | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
-          cores=$(identify -format '%k' tela.png)
-          # Uma janela aberta e vazia também é uma falha.
-          [ "$cores" -gt 50 ] ||
+          # Uma janela aberta e vazia também é uma falha. A moldura fica fora da conta: ela tem cores próprias.
+          cores=$(convert tela.png -shave 40x60 -format '%k' info:)
+          [ "$cores" -gt 500 ] ||
             { echo "::error::abriu sem desenhar, com $cores cores%0A$(tail -30 app.txt | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
           echo "::notice::abriu, com $cores cores na tela"
       - uses: actions/upload-artifact@v7
@@ -101,7 +103,7 @@ jobs:
 
   publicar:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, linux]
+    needs: [windows, linux, testes-linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
