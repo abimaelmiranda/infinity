@@ -6,7 +6,8 @@ Como compilar, publicar e estender o Infinity. O que ele faz está no [README](.
 
 ## Compilar
 
-Precisa do [Rust](https://rustup.rs) com as ferramentas de C++ da Microsoft.
+Precisa do [Rust](https://rustup.rs) com as ferramentas de C++ da Microsoft e do [CMake](https://cmake.org), que compila
+a leitura de controles da SDL para dentro do app.
 
 ```powershell
 cargo run --release              # tela cheia
@@ -74,6 +75,8 @@ As regras de organização e o vocabulário para quem vem de C# ou Java estão e
 - `src/system`: tudo que o app pede ao sistema operacional: cofre, janelas, processos, controle, volume, FPS, energia,
   início automático, motor das páginas da web, jogos de Windows em outro sistema. Cada arquivo é um contrato, e as
   pastas `windows` e `linux` o cumprem.
+- `src/gamepad`: transforma os controles em navegação. No Windows, a gilrs lê os de Xbox e a SDL, os de PlayStation, em
+  `src/system/windows/playstation`; `navigator.rs` junta os dois e ignora o mesmo toque visto duas vezes.
 - `src/system/heat.rs` e `src/bin/infinity-sensores.rs`: a temperatura do processador e o ajudante que a lê. O módulo
   que ele carrega no driver está em `assets/pawnio`.
 - `src/home.rs`: quem responde ao botão Home. `src/ui/overlay.rs` é o painel que ele abre.

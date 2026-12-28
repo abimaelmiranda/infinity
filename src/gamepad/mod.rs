@@ -1,8 +1,14 @@
 //! Controle → ações de navegação, com repetição ao segurar a direção.
+mod direct;
+mod navigator;
+
+use crate::system::pad;
+use direct::Direct;
 use gilrs::{Axis, Button, EventType, GamepadId, Gilrs};
+use navigator::Navigator;
 use std::time::{Duration, Instant};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Action {
     Up,
     Down,
@@ -68,53 +74,67 @@ impl Reopening {
     }
 }
 
+/// De onde vem um toque.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Pad {
+    Common(GamepadId),
+    /// Os que o sistema lê à parte, todos juntos.
+    Direct,
+}
+
 /// Bloqueia para sempre. `send` devolve `false` quando a interface fechou.
 pub fn run(send: impl Fn(Action, Model) -> bool) {
     let Ok(mut gilrs) = Gilrs::new() else { return };
     let mut reopening = Reopening::new(Instant::now());
     let mut model = Model::Xbox;
-    // Quem segura a direção: o ruído de um segundo controle parado não solta a do primeiro.
-    let mut held: Option<(GamepadId, Action)> = None;
-    let mut next_repeat = Instant::now();
+    let mut navigator = Navigator::new();
+    let mut direct = Direct::default();
     loop {
         if reopening.is_due(Instant::now()) {
             if let Ok(fresh) = Gilrs::new() {
                 gilrs = fresh;
             }
             reopening = Reopening::new(Instant::now());
-            held = None;
+            navigator = Navigator::new();
         }
-        let event = gilrs.next_event_blocking(Some(Duration::from_millis(if held.is_some() { 16 } else { 250 })));
+        let is_watching = navigator.is_held() || direct.is_connected();
+        let event = gilrs.next_event_blocking(Some(Duration::from_millis(if is_watching { 16 } else { 250 })));
+        let mut actions = Vec::new();
+
+        let (pressed, steered) = direct.read(pad::direct(), navigator.direction(Pad::Direct));
+        let now = Instant::now();
+        actions.extend(pressed.into_iter().filter(|action| navigator.press(Pad::Direct, *action, now)));
+        actions.extend(navigator.steer(Pad::Direct, steered, now));
+        if !actions.is_empty() {
+            model = Model::PlayStation;
+        }
+
         if let Some(event) = event {
             if event.event == EventType::Connected {
-                reopening.connected(Instant::now());
+                reopening.connected(now);
             }
-            model = Model::of(gilrs.gamepad(event.id).vendor_id());
-            let action = match event.event {
-                EventType::ButtonPressed(button, _) => button_action(button),
-                _ => None,
-            };
-            if action.is_some_and(|action| !send(action, model)) {
-                return;
-            }
-            let before = held.filter(|(pad, _)| *pad == event.id).map(|(_, action)| action);
-            let direction = match event.event {
-                EventType::Disconnected => None,
-                _ => direction(&gilrs.gamepad(event.id), before),
-            };
-            if direction != before {
-                held = direction.map(|action| (event.id, action));
-                next_repeat = Instant::now() + FIRST_REPEAT;
-                if direction.is_some_and(|action| !send(action, model)) {
-                    return;
+            let gamepad = gilrs.gamepad(event.id);
+            let family = Model::of(gamepad.vendor_id());
+            // Este já foi lido acima.
+            if family != Model::PlayStation || !direct.is_connected() {
+                let id = Pad::Common(event.id);
+                let before = actions.len();
+                if let EventType::ButtonPressed(button, _) = event.event {
+                    actions.extend(button_action(button).filter(|action| navigator.press(id, *action, now)));
+                }
+                let direction = match event.event {
+                    EventType::Disconnected => None,
+                    _ => direction(&gamepad, navigator.direction(id)),
+                };
+                actions.extend(navigator.steer(id, direction, now));
+                if actions.len() > before {
+                    model = family;
                 }
             }
         }
-        if let Some((_, action)) = held.filter(|_| Instant::now() >= next_repeat) {
-            next_repeat = Instant::now() + REPEAT;
-            if !send(action, model) {
-                return;
-            }
+        actions.extend(navigator.repeat(now));
+        if actions.into_iter().any(|action| !send(action, model)) {
+            return;
         }
     }
 }

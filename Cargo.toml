@@ -5,7 +5,7 @@ default-members = [".", "overlay"]
 
 [package]
 name = "infinity"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 edition = "2024"
 license = "MIT"
 default-run = "infinity"
@@ -36,6 +36,13 @@ velopack = "1.2.161"
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [target.'cfg(windows)'.dependencies]
+# Os controles de PlayStation; só a leitura de controles da SDL entra no app, sem DLL à parte.
+sdl3-sys = { version = "0.7.4", default-features = false, features = [
+    "build-from-source-static",
+    "no-default-subsystems",
+    "sdl-hidapi",
+    "sdl-joystick",
+] }
 webview2-com = "0.39"
 # Para o COM do volume e do WebView2; é a versão que o GPUI já usa.
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_Audio_Endpoints", "Win32_System_Com"] }

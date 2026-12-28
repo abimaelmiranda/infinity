@@ -41,6 +41,11 @@ What each part does and where to find it. The introduction is in the [README](..
 | | F11 | Full screen |
 | Home | | Game panel, or bring up the library |
 
+DualSense and DualShock 4 do everything an Xbox controller does here, over cable or Bluetooth: Cross is A, Circle is B,
+Square is X, Triangle is Y and PS is Home. Infinity only listens to them, through [SDL](https://www.libsdl.org), so the
+light, the vibration and the triggers stay with the game. Over Bluetooth, the battery only shows once a game or Steam
+turns on the controller's full mode. This support is new and hasn't been tried on a real controller yet.
+
 ## First launch
 
 An assistant in six steps, all on the controller: language, folders for emulators and recompilations, accounts, theme,
@@ -117,9 +122,10 @@ Game options > Customize > Edit info corrects the name, description, genre, deve
 you correct doesn't change when syncing, and Undo changes fetches the original again.
 
 With the app in Portuguese, descriptions that only exist in English can be translated, from the first launch assistant
-or in Settings > Library. The translator (23 MB, the same one as Firefox) works on the PC itself, with no account and
-without sending anything. Turning it off brings back the original texts and deletes the translator. The engine is
-[fxtranslate](https://crates.io/crates/fxtranslate), under the MPL 2.0 license.
+or in Settings > Library. The translator (23 MB) works on the PC itself, with no account and without sending anything.
+Turning it off brings back the original texts and deletes the translator. The model is the one Firefox uses, by Mozilla,
+downloaded from a [copy in our repository](https://github.com/abimaelmiranda/infinity/releases/tag/tradutor-enpt-3.0);
+the engine is [fxtranslate](https://crates.io/crates/fxtranslate). Both are under the MPL 2.0 license.
 
 ## Saves
 
@@ -196,8 +202,7 @@ playable.
 With a game opened by Infinity, the controller's Home button opens a panel on top of it: resume, volume, library, close,
 time played, clock, battery and downloads. With no game, it brings the library to the front. The panel is an ordinary
 window that injects nothing into the game; in exclusive full screen the game may minimize. Pausing the game while the
-panel is open is a per-game choice and isn't suited to online games. The button is read through XInput; Sony controllers
-have no Home support yet.
+panel is open is a per-game choice and isn't suited to online games.
 
 Settings > Controller can take the button away from Steam and the Game Bar, and give it back. No administrator rights
 needed.

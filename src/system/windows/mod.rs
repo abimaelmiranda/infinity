@@ -17,6 +17,7 @@ pub mod library;
 pub mod overlay;
 pub mod pad;
 pub mod permission;
+mod playstation;
 pub mod power;
 pub mod process;
 mod registry;

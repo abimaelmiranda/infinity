@@ -1,4 +1,5 @@
-//! Controles pelo XInput, que continua respondendo com o foco em outro programa.
+//! Controles pelo XInput, que continua respondendo com o foco em outro programa, e os da Sony, que ele não enxerga.
+use super::playstation;
 use crate::{
     system::pad::{Pad, button},
     t,
@@ -42,8 +43,13 @@ impl Pads {
                 found = Some(found.map_or(pad, |other| other.join(pad)));
             }
         }
-        found
+        found.into_iter().chain(direct()).reduce(Pad::join)
     }
+}
+
+/// O Windows nem sempre reconhece os da Sony como controle de jogo; estes vêm do próprio aparelho.
+pub fn direct() -> Option<Pad> {
+    playstation::states().into_iter().map(|state| state.pad).reduce(Pad::join)
 }
 
 fn state(slot: u32) -> Option<XINPUT_GAMEPAD> {
@@ -63,6 +69,20 @@ fn pad(state: &XINPUT_GAMEPAD) -> Pad {
 }
 
 pub fn battery() -> Option<&'static str> {
+    xbox_battery().or_else(|| playstation::battery().map(direct_battery))
+}
+
+/// De 0 a 10, nos mesmos nomes do XInput.
+fn direct_battery(level: u8) -> &'static str {
+    match level {
+        0 => t!("quase vazia"),
+        1..=2 => t!("baixa"),
+        3..=6 => t!("média"),
+        _ => t!("cheia"),
+    }
+}
+
+fn xbox_battery() -> Option<&'static str> {
     (0..SLOTS).find_map(|slot| {
         state(slot)?;
         let mut battery: XINPUT_BATTERY_INFORMATION = unsafe { mem::zeroed() };

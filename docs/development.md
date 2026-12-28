@@ -6,7 +6,8 @@ How to build, publish and extend Infinity. What it does is in the [README](../RE
 
 ## Building
 
-You need [Rust](https://rustup.rs) with Microsoft's C++ tools.
+You need [Rust](https://rustup.rs) with Microsoft's C++ tools and [CMake](https://cmake.org), which builds SDL's
+controller reading into the app.
 
 ```powershell
 cargo run --release              # full screen
@@ -77,6 +78,8 @@ Portuguese, like the comments in the code.
 - `src/system`: everything the app asks of the operating system: vault, windows, processes, controller, volume, FPS,
   power, starting with the PC, the web page engine, Windows games on another system. Each file is a contract, and the
   `windows` and `linux` folders fulfill it.
+- `src/gamepad`: turns the controllers into navigation. On Windows, gilrs reads the Xbox ones and SDL the PlayStation
+  ones, in `src/system/windows/playstation`; `navigator.rs` joins the two and ignores the same press seen twice.
 - `src/system/heat.rs` and `src/bin/infinity-sensores.rs`: the CPU temperature and the helper that reads it. The module
   it loads into the driver is in `assets/pawnio`.
 - `src/home.rs`: who answers the Home button. `src/ui/overlay.rs` is the panel it opens.

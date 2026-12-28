@@ -53,6 +53,11 @@ impl Pads {
     }
 }
 
+/// Os controles que a leitura comum, da gilrs, pode não entender neste sistema. `None` sem nenhum ligado.
+pub fn direct() -> Option<Pad> {
+    os::pad::direct()
+}
+
 /// Bloqueia para sempre, avisando cada toque no Home, com qualquer programa na frente.
 /// `send` devolve `false` quando a interface fechou.
 pub fn watch_home(send: impl Fn() -> bool) {

@@ -41,6 +41,11 @@ O que cada parte faz e onde fica. A apresentação está no [README](../README.p
 | | F11 | Tela cheia |
 | Home | | Painel do jogo, ou trazer a biblioteca |
 
+O DualSense e o DualShock 4 fazem aqui tudo o que um controle de Xbox faz, com cabo ou Bluetooth: X é o A, círculo é o B,
+quadrado é o X, triângulo é o Y e PS é o Home. O Infinity só os escuta, pela [SDL](https://www.libsdl.org), então a luz,
+a vibração e os gatilhos continuam com o jogo. Por Bluetooth, a bateria só aparece depois que um jogo ou a Steam liga o
+modo completo do controle. Esse suporte é novo e ainda não foi testado com um controle de verdade.
+
 ## Primeiro início
 
 Um assistente em seis passos, todo no controle: idioma, pastas dos emuladores e das recompilações, contas, tema, últimos
@@ -117,9 +122,10 @@ Opções do jogo > Personalizar > Editar informações corrige à mão o nome, a
 publicadora e a data. O que foi corrigido não muda ao sincronizar, e Desfazer as mudanças busca o original de novo.
 
 Descrições que só existem em inglês podem ser traduzidas, no assistente do primeiro início ou em Configurações >
-Biblioteca. O tradutor (23 MB, o mesmo do Firefox) funciona no próprio PC, sem conta e sem enviar nada. Desligar devolve
-os textos originais e apaga o tradutor. O motor é o [fxtranslate](https://crates.io/crates/fxtranslate), sob a licença
-MPL 2.0.
+Biblioteca. O tradutor (23 MB) funciona no próprio PC, sem conta e sem enviar nada. Desligar devolve os textos originais
+e apaga o tradutor. O modelo é o do Firefox, da Mozilla, baixado de uma
+[cópia no nosso repositório](https://github.com/abimaelmiranda/infinity/releases/tag/tradutor-enpt-3.0); o motor é o
+[fxtranslate](https://crates.io/crates/fxtranslate). Os dois usam a licença MPL 2.0.
 
 ## Saves
 
@@ -192,7 +198,7 @@ da campanha feito no próprio port. O resto fica **em avaliação**, mesmo quand
 Com um jogo aberto pelo Infinity, o Home do controle abre um painel por cima dele: voltar, volume, biblioteca, fechar,
 tempo jogado, relógio, bateria e downloads. Sem jogo, traz a biblioteca para a frente. O painel é uma janela comum, sem
 injetar nada no jogo; em tela cheia exclusiva o jogo pode minimizar. Pausar o jogo com o painel aberto é uma escolha por
-jogo e não serve para jogo online. O botão é lido pelo XInput; controles da Sony ainda não têm suporte ao Home.
+jogo e não serve para jogo online.
 
 Em Configurações > Controle dá para tirar o botão da Steam e da Game Bar, e devolver. Não precisa de administrador.
 

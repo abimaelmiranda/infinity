@@ -120,6 +120,8 @@ impl Installer {
 
     fn receive(&mut self, msg: Msg, cx: &mut Context<Self>) {
         match msg {
+            // Com outro programa na frente, o controle é dele.
+            Msg::Pad(..) if cx.active_window().is_none() => {}
             Msg::Pad(action, model) => {
                 self.pad = Some(model);
                 self.act(action, cx);

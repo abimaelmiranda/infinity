@@ -38,6 +38,11 @@ impl Pads {
     }
 }
 
+/// A gilrs já lê todos por aqui.
+pub fn direct() -> Option<Pad> {
+    None
+}
+
 fn pad(gamepad: &Gamepad) -> Pad {
     let pressed = BUTTONS.iter().filter(|(button, _)| gamepad.is_pressed(*button));
     Pad {

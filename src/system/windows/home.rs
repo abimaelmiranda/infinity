@@ -1,17 +1,23 @@
-//! O botão Home pelo XInput, e a Game Bar, que também responde a ele.
+//! O botão Home, e a Game Bar, que também responde a ele. O XInput traz os controles de Xbox; `playstation`, os da Sony.
 use super::{
     library::Library,
     pad::SLOTS,
+    playstation,
     registry::{HKEY_CURRENT_USER, registry_number, set_registry_number},
 };
 use anyhow::Result;
-use std::{mem, time::Duration};
+use std::{
+    mem,
+    time::{Duration, Instant},
+};
 use windows_sys::Win32::UI::Input::XboxController::XINPUT_STATE;
 
 const HOME: u16 = 0x0400;
 const POLL: Duration = Duration::from_millis(30);
 /// Perguntar por um controle desligado é caro; só de vez em quando.
 const RECHECK: u32 = 60;
+/// A Steam e o DS4Windows apresentam o controle da Sony também como Xbox: o mesmo toque chega duas vezes.
+const ECHO: Duration = Duration::from_millis(250);
 
 type GetState = unsafe extern "system" fn(u32, *mut XINPUT_STATE) -> u32;
 
@@ -44,23 +50,37 @@ impl Held {
 }
 
 pub fn watch(send: impl Fn() -> bool) {
-    let Some(get_state) = state_with_home() else { return };
+    let get_state = state_with_home();
     let mut slots = [Held::default(); SLOTS as usize];
+    let mut direct = Held::default();
+    let mut last = None;
     for turn in 0u32.. {
+        let mut any = false;
         for (slot, held) in slots.iter_mut().enumerate() {
             if *held == Held::Unknown && !turn.wrapping_add(slot as u32).is_multiple_of(RECHECK) {
                 continue;
             }
             let mut state: XINPUT_STATE = unsafe { mem::zeroed() };
-            let connected = unsafe { get_state(slot as u32, &mut state) } == 0;
+            let connected = get_state.is_some_and(|get_state| unsafe { get_state(slot as u32, &mut state) } == 0);
             let pressed;
             (*held, pressed) = held.next(connected.then_some(state.Gamepad.wButtons & HOME != 0));
-            if pressed && !send() {
+            any |= pressed;
+        }
+        let pressed;
+        (direct, pressed) =
+            direct.next(playstation::states().into_iter().map(|state| state.home).reduce(|a, b| a || b));
+        if (any || pressed) && is_new(last, Instant::now()) {
+            last = Some(Instant::now());
+            if !send() {
                 return;
             }
         }
         std::thread::sleep(POLL);
     }
+}
+
+fn is_new(last: Option<Instant>, now: Instant) -> bool {
+    last.is_none_or(|last| now.duration_since(last) > ECHO)
 }
 
 const GAME_BAR: &str = r"Software\Microsoft\GameBar";
@@ -89,6 +109,14 @@ mod tests {
         assert!(pressed);
         assert!(!held.next(Some(true)).1, "segurar não repete");
         assert!(held.next(None).0 == Held::Unknown);
+    }
+
+    #[test]
+    fn o_mesmo_toque_visto_duas_vezes_conta_uma() {
+        let first = Instant::now();
+        assert!(is_new(None, first));
+        assert!(!is_new(Some(first), first + Duration::from_millis(40)));
+        assert!(is_new(Some(first), first + Duration::from_millis(600)));
     }
 
     #[test]
