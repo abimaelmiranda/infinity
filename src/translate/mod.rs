@@ -1,6 +1,7 @@
 //! Tradução das descrições para o português, no próprio PC e sem conta.
 //!
-//! O modelo é o que o Firefox usa para traduzir páginas. Ele não vem com o app: é baixado uma vez, se a pessoa quiser.
+//! O modelo é o que o Firefox usa para traduzir páginas, sob a licença MPL 2.0. Ele não vem com o app: é baixado uma vez,
+//! se a pessoa quiser.
 mod language;
 
 use crate::{download::Download, http, model::Game, storage::Storage, t};
@@ -12,25 +13,20 @@ use std::{
     sync::atomic::AtomicBool,
 };
 
-/// O servidor é o do Firefox, e não foi feito para outros apps: antes de divulgar o Infinity, troque por uma cópia nossa.
-const SERVER: &str = "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models-v2";
+/// Uma cópia nossa, em um release só dela: o servidor do Firefox não foi feito para outros apps.
+const SERVER: &str = "https://github.com/abimaelmiranda/infinity/releases/download/tradutor-enpt-3.0";
 
 struct Part {
     name: &'static str,
-    remote: &'static str,
-    /// Do arquivo compactado, como ele vem do servidor.
+    /// Do arquivo compactado, que tem o mesmo nome com `.zst` no fim.
     sha256: &'static str,
 }
 
 /// Do inglês para o português, versão 3.0.
-const VOCABULARY: Part = Part {
-    name: "vocab.enpt.spm",
-    remote: "1ae15c1a-90b6-4c32-8dfa-50dbb710904c.zst",
-    sha256: "5b2ef32ade5c06aa3503186dc8c73e0ff21374e097a071f04d73f8bb1ab0e052",
-};
+const VOCABULARY: Part =
+    Part { name: "vocab.enpt.spm", sha256: "5b2ef32ade5c06aa3503186dc8c73e0ff21374e097a071f04d73f8bb1ab0e052" };
 const MODEL: Part = Part {
     name: "model.enpt.intgemm.alphas.bin",
-    remote: "90cb3b8f-d3bd-4584-9b49-f3072a952582.zst",
     sha256: "b6ae4dfe27a5fd5bfaaeb4d84c4297e69c83a329e7eb26ae6ceefafe5ab541c9",
 };
 
@@ -56,8 +52,9 @@ pub fn install(storage: &Storage, cancel: &AtomicBool, notify: &mut dyn FnMut(Do
 }
 
 fn fetch(part: &Part, folder: &Path, cancel: &AtomicBool, notify: &mut dyn FnMut(Download)) -> Result<bool> {
-    let packed = folder.join(format!("{}.zst", part.name));
-    let result = http::download(&format!("{SERVER}/{}", part.remote), &packed, cancel, notify).and_then(|digest| {
+    let file = format!("{}.zst", part.name);
+    let packed = folder.join(&file);
+    let result = http::download(&format!("{SERVER}/{file}"), &packed, cancel, notify).and_then(|digest| {
         let Some(digest) = digest else { return Ok(false) };
         if digest != part.sha256 {
             bail!(t!("o tradutor baixado não é o esperado"));
