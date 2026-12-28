@@ -104,6 +104,16 @@ pub fn take_focus(window: Handle) {
     os::desktop::take_focus(window);
 }
 
+/// Põe por cima das outras uma janela nossa que acabou de abrir.
+pub fn come_forward(window: Handle) {
+    os::desktop::come_forward(window);
+}
+
+/// Deixa um programa que abrimos ir para a frente. Só vale enquanto a janela da frente é nossa.
+pub fn give_way(pid: u32) {
+    os::desktop::give_way(pid);
+}
+
 /// Estica uma janela nossa até as bordas do monitor, por cima das outras.
 pub fn fill_monitor(window: Handle) {
     os::desktop::fill_monitor(window);

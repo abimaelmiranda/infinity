@@ -58,6 +58,11 @@ pub fn has_focus(_window: Handle) -> bool {
 
 pub fn take_focus(_window: Handle) {}
 
+/// O gerenciador de janelas já põe na frente quem a pessoa acabou de abrir.
+pub fn come_forward(_window: Handle) {}
+
+pub fn give_way(_pid: u32) {}
+
 pub fn fill_monitor(_window: Handle) {}
 
 pub fn make_ghost(_window: Handle) {}

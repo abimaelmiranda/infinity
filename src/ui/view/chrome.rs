@@ -148,21 +148,7 @@ impl Launcher {
                 },
             ],
         };
-        let pad = self.shown_pad();
-        let hints = list.into_iter().map(|(press, label)| (press.icons(pad), label));
-        div()
-            .absolute()
-            .bottom(s.px(22.))
-            .left(s.px(MARGIN))
-            .flex()
-            .gap(s.px(28.))
-            .text_size(s.px(20.))
-            .text_color(rgb(s.theme.soft))
-            .children(hints.filter(|(icons, _)| !icons.is_empty()).map(|(icons, label)| {
-                let icons =
-                    icons.into_iter().map(|(icon, color)| icon.view(44., color.unwrap_or(rgb(s.theme.text)), s));
-                div().flex().items_center().gap(s.px(6.)).child(div().flex().children(icons)).child(label)
-            }))
+        hint_bar(list, self.shown_pad(), s)
     }
 
     /// De que controle são os botões mostrados. A escolha das configurações não vale para o teclado.
@@ -204,4 +190,21 @@ impl Launcher {
             ),
         )
     }
+}
+
+/// O que cada botão faz, no rodapé, com o desenho do aparelho em uso.
+pub(super) fn hint_bar(list: Vec<(Press, &str)>, pad: Option<Model>, s: Style) -> Div {
+    let hints = list.into_iter().map(|(press, label)| (press.icons(pad), label.to_string()));
+    div()
+        .absolute()
+        .bottom(s.px(22.))
+        .left(s.px(MARGIN))
+        .flex()
+        .gap(s.px(28.))
+        .text_size(s.px(20.))
+        .text_color(rgb(s.theme.soft))
+        .children(hints.filter(|(icons, _)| !icons.is_empty()).map(|(icons, label)| {
+            let icons = icons.into_iter().map(|(icon, color)| icon.view(44., color.unwrap_or(rgb(s.theme.text)), s));
+            div().flex().items_center().gap(s.px(6.)).child(div().flex().children(icons)).child(label)
+        }))
 }

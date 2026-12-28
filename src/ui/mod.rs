@@ -7,6 +7,7 @@ mod icons;
 mod images;
 mod injection;
 mod input;
+pub mod installer;
 mod job;
 mod keyboard;
 mod logo;
@@ -16,9 +17,11 @@ mod motion;
 mod overlay;
 mod panels;
 mod playing;
+mod reports;
 mod shop;
 mod sync;
 mod theme;
+mod tool;
 mod transfers;
 mod translation;
 mod typing;
@@ -31,6 +34,7 @@ use gpui::{AnyWindowHandle, Context, FocusHandle, Window};
 use heat::Heat;
 use images::Images;
 use infinity::{
+    crash::Reports,
     gamepad::{self, Model},
     home::Rivals,
     model::{Library, Source},
@@ -132,6 +136,8 @@ pub struct Launcher {
     hide_cursor: bool,
     login_cancel: Arc<AtomicBool>,
     latest_search: Arc<AtomicU64>,
+    /// Falhas guardadas. Só muda quando o app fecha por uma.
+    crashes: usize,
     settings: Settings,
     player: Player,
     boot: Instant,
@@ -199,6 +205,7 @@ impl Launcher {
         let (disk, watched) = (tx.clone(), stores.clone());
         std::thread::spawn(move || watch::watch(&watched, |change| disk.send_blocking(Msg::Disk(change)).is_ok()));
 
+        let root = storage.root.clone();
         let mut launcher = Self {
             images: Images::new(tx.clone()),
             storage,
@@ -246,6 +253,7 @@ impl Launcher {
             hide_cursor: false,
             login_cancel: Arc::default(),
             latest_search: Arc::default(),
+            crashes: Reports::at(&root).count(),
             settings,
             player: Player::start(),
             boot: Instant::now(),
@@ -268,6 +276,7 @@ impl Launcher {
         launcher.find_all_roms();
         launcher.prepare_translation();
         launcher.first_update_check();
+        launcher.tell_last_crash();
         if !launcher.settings.welcomed {
             launcher.open_setup();
         }

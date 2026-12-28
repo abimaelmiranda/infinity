@@ -1,7 +1,7 @@
 //! Navegador de arquivos.
 use crate::ui::{Launcher, Msg, panels::Panel, plain};
 use infinity::{files, model::ArtKind, recomps::Recomp, system::RUNNABLE, t};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const FIRMWARE: [&str; 3] = ["bin", "rom", "pup"];
 const IMAGES: [&str; 4] = ["jpg", "jpeg", "png", "webp"];
@@ -60,14 +60,18 @@ impl Purpose {
 
 impl Launcher {
     pub fn open_files(&mut self, purpose: Purpose) {
-        self.panels.push(Panel::Files {
-            purpose,
-            trail: Vec::new(),
-            entries: Vec::new(),
-            loading: true,
-            error: None,
-            selected: 0,
-        });
+        self.open_files_at(purpose, Vec::new());
+    }
+
+    /// Para trocar uma pasta já escolhida: começa nela, ou na mais próxima que existir.
+    pub fn change_folder(&mut self, purpose: Purpose, current: &Path) {
+        let mut trail: Vec<_> = current.ancestors().filter(|folder| folder.is_dir()).map(PathBuf::from).collect();
+        trail.reverse();
+        self.open_files_at(purpose, trail);
+    }
+
+    fn open_files_at(&mut self, purpose: Purpose, trail: Vec<PathBuf>) {
+        self.panels.push(Panel::Files { purpose, trail, entries: Vec::new(), loading: true, error: None, selected: 0 });
         self.read_folder(None);
     }
 

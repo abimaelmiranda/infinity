@@ -4,6 +4,7 @@ pub mod boot;
 pub mod chrome;
 pub mod counter;
 pub mod drawer;
+mod installer;
 pub mod keyboard;
 mod launch;
 pub mod layouts;
@@ -42,7 +43,7 @@ use infinity::{
 };
 use std::{path::PathBuf, time::Duration};
 
-const BODY: &str = "Segoe UI";
+pub const BODY: &str = "Segoe UI";
 
 impl Render for Launcher {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {

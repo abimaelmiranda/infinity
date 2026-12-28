@@ -9,11 +9,11 @@ use windows_sys::Win32::{
     UI::{
         Input::KeyboardAndMouse::SetFocus,
         WindowsAndMessaging::{
-            EnumWindows, GWL_EXSTYLE, GetClassNameW, GetClientRect, GetForegroundWindow, GetWindowLongPtrW,
-            GetWindowRect, GetWindowThreadProcessId, HWND_TOPMOST, IsIconic, IsWindow, IsWindowVisible, LWA_ALPHA,
-            PostMessageW, SC_CLOSE, SW_RESTORE, SWP_NOACTIVATE, SetForegroundWindow, SetLayeredWindowAttributes,
-            SetWindowLongPtrW, SetWindowPos, ShowWindow, WM_SYSCOMMAND, WS_EX_LAYERED, WS_EX_NOACTIVATE,
-            WS_EX_TRANSPARENT,
+            AllowSetForegroundWindow, EnumWindows, GWL_EXSTYLE, GetClassNameW, GetClientRect, GetForegroundWindow,
+            GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, HWND_NOTOPMOST, HWND_TOPMOST, IsIconic,
+            IsWindow, IsWindowVisible, LWA_ALPHA, PostMessageW, SC_CLOSE, SW_RESTORE, SWP_NOACTIVATE, SWP_NOMOVE,
+            SWP_NOSIZE, SetForegroundWindow, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos, ShowWindow,
+            WM_SYSCOMMAND, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TRANSPARENT,
         },
     },
 };
@@ -105,6 +105,22 @@ pub fn has_focus(window: Handle) -> bool {
 
 pub fn take_focus(window: Handle) {
     unsafe { SetFocus(window as HWND) };
+}
+
+pub fn come_forward(window: Handle) {
+    const STAY: u32 = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+    let window = window as HWND;
+    unsafe {
+        // Sem permissão para tomar o teclado, ao menos aparece: ir e voltar do topo a deixa acima das comuns.
+        if SetForegroundWindow(window) == 0 {
+            SetWindowPos(window, HWND_TOPMOST, 0, 0, 0, 0, STAY);
+            SetWindowPos(window, HWND_NOTOPMOST, 0, 0, 0, 0, STAY);
+        }
+    }
+}
+
+pub fn give_way(pid: u32) {
+    unsafe { AllowSetForegroundWindow(pid) };
 }
 
 /// Sem os cantos arredondados do Windows 11.

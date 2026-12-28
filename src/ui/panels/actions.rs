@@ -1,5 +1,6 @@
 //! O que cada botão faz com um painel aberto.
 use super::commands::Commands;
+use super::install::InstallChoice;
 use super::question::Question;
 use super::settings::Section;
 use super::{Caret, Panel};
@@ -200,7 +201,10 @@ impl Launcher {
             Some(Panel::Install { id, places, needed, selected }) => {
                 let (id, places, needed, selected) = (id.clone(), places.clone(), *needed, *selected);
                 if let Some((choice, _)) = self.install_choices(&id, &places, needed).into_iter().nth(selected) {
-                    self.panels.close_drawers();
+                    // Depois do programa vem a escolha do disco, neste mesmo painel.
+                    if !matches!(choice, InstallChoice::Tool(_)) {
+                        self.panels.close_drawers();
+                    }
                     self.install(&id, choice);
                 }
             }

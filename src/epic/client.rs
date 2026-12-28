@@ -1,40 +1,50 @@
-//! A Epic como loja: pelo Legendary quando ele acompanha o app, senão pelo launcher dela.
-use super::{legendary::Legendary, local, online};
+//! A Epic como loja: pelo Legendary quando ele está neste PC, senão pelo launcher dela.
+use super::{
+    legendary::{self, Legendary},
+    local, online,
+};
 use crate::{
     download::Download,
     later,
     model::{Game, Launch, Source},
+    package::Outcome,
     storage::Storage,
-    store::{Catalog, Installation, Notice, Place, Removal, Store, Window, open_link},
+    store::{Catalog, Installation, Notice, Place, Removal, Store, Tool, Window, open_link},
     system::{self, disks},
     t,
 };
 use anyhow::{Context, Result, bail};
-use std::sync::atomic::AtomicBool;
+use std::sync::{OnceLock, atomic::AtomicBool};
 
 const MISSING: &str = later!("o Epic Games Launcher não está instalado");
 
 pub struct Epic {
     storage: Storage,
-    legendary: Option<Legendary>,
+    /// Vazio até ele existir neste PC; o app pode baixá-lo enquanto está aberto.
+    legendary: OnceLock<Legendary>,
 }
 
 impl Epic {
     pub fn new(storage: &Storage) -> Self {
-        let legendary = Legendary::find(storage);
-        if let Some(legendary) = &legendary {
+        let epic = Self { storage: storage.clone(), legendary: OnceLock::new() };
+        epic.find_legendary();
+        epic
+    }
+
+    fn find_legendary(&self) {
+        if let Some(legendary) = Legendary::find(&self.storage) {
             legendary.forget_account();
+            _ = self.legendary.set(legendary);
         }
-        Self { storage: storage.clone(), legendary }
     }
 
     /// O Legendary e o nome do jogo nele, quando foi ele que instalou.
     fn managed<'a>(&'a self, game: &'a Game) -> Option<(&'a Legendary, &'a str)> {
-        self.legendary.as_ref().zip(game.epic_app()).filter(|(legendary, app)| legendary.has(app))
+        self.legendary.get().zip(game.epic_app()).filter(|(legendary, app)| legendary.has(app))
     }
 
     fn legendary<'a>(&'a self, game: &'a Game) -> Result<(&'a Legendary, &'a str)> {
-        self.legendary.as_ref().zip(game.epic_app()).context(t!("o Legendary não acompanha esta cópia do Infinity"))
+        self.legendary.get().zip(game.epic_app()).context(t!("o Legendary não acompanha esta cópia do Infinity"))
     }
 }
 
@@ -45,7 +55,7 @@ impl Store for Epic {
 
     fn sync(&self, _known: &[Game]) -> Catalog {
         let mut installed = local::installed();
-        installed.extend(self.legendary.iter().flat_map(Legendary::installed));
+        installed.extend(self.legendary.get().into_iter().flat_map(Legendary::installed));
         let (mut games, warning) = match online::library(&self.storage) {
             Ok(games) => (games.unwrap_or_default(), None),
             Err(error) => (Vec::new(), Some(format!("Epic: {error:#}"))),
@@ -76,7 +86,7 @@ impl Store for Epic {
 
     /// Uma pasta de jogos por disco.
     fn places(&self) -> Vec<Place> {
-        if self.legendary.is_none() {
+        if self.legendary.get().is_none() {
             return Vec::new();
         }
         let mut list: Vec<Place> = disks::list()
@@ -105,7 +115,7 @@ impl Store for Epic {
 
     fn install_window(&self, game: &Game) -> Option<Window> {
         let Launch::Store { install, .. } = &game.launch else { return None };
-        if self.legendary.is_some() {
+        if self.legendary.get().is_some() {
             return None;
         }
         Some(if system::has_protocol("com.epicgames.launcher") {
@@ -114,6 +124,16 @@ impl Store for Epic {
             let url = "https://store.epicgames.com/download".into();
             Window { label: t!("Baixar o Epic Games Launcher"), url, missing: MISSING }
         })
+    }
+
+    fn tool(&self) -> Option<Tool> {
+        legendary::OFFERED.then(|| Tool { ready: self.legendary.get().is_some(), ..legendary::TOOL })
+    }
+
+    fn add_tool(&self, cancel: &AtomicBool, notify: &mut dyn FnMut(Download)) -> Result<Outcome> {
+        let outcome = legendary::fetch(&self.storage, cancel, notify)?;
+        self.find_legendary();
+        Ok(outcome)
     }
 
     fn can_update(&self, game: &Game) -> bool {
@@ -136,8 +156,11 @@ impl Store for Epic {
 
     fn notice(&self, notice: Notice, game: &Game) -> &'static str {
         match notice {
-            Notice::Install if self.legendary.is_some() => {
+            Notice::Install if self.legendary.get().is_some() => {
                 t!("Escolha onde instalar. O download é feito aqui mesmo, sem o launcher da Epic.")
+            }
+            Notice::Install if self.tool().is_some() => {
+                t!("Dá para baixar os jogos da Epic por aqui, com um programa livre, ou pelo launcher dela.")
             }
             Notice::Install => {
                 t!(

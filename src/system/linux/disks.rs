@@ -15,7 +15,7 @@ pub fn list() -> Vec<Disk> {
         let name = root.file_name().unwrap_or(root.as_os_str()).to_string_lossy().into_owned();
         (t!("Disco {name}", name), root)
     });
-    let disk = |(name, root): (String, PathBuf)| Some(Disk { free: free_space(&root)?, name, root });
+    let disk = |(name, root): (String, PathBuf)| Some(Disk { free: free_space(&root)?, name, root, fixed: true });
     home.into_iter().chain(mounted).filter_map(disk).collect()
 }
 

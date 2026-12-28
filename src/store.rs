@@ -5,6 +5,7 @@ use crate::{
     epic::client::Epic,
     language::translate,
     model::{Game, Source},
+    package::Outcome,
     steam::client::Steam,
     storage::Storage,
     system, t,
@@ -56,6 +57,16 @@ pub enum Notice {
     Install,
     Cancel,
     Uninstall,
+}
+
+/// Programa à parte com que a loja instala os jogos sem o cliente dela.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Tool {
+    pub name: &'static str,
+    /// Bytes a baixar.
+    pub size: u64,
+    /// Já está neste PC.
+    pub ready: bool,
 }
 
 /// Janela ou página da loja que a interface oferece abrir.
@@ -114,6 +125,16 @@ pub trait Store: Send + Sync {
 
     /// Instalação pela janela da própria loja, quando ela existe.
     fn install_window(&self, game: &Game) -> Option<Window>;
+
+    /// O programa que `add_tool` sabe baixar, já baixado ou não.
+    fn tool(&self) -> Option<Tool> {
+        None
+    }
+
+    /// Só com a pessoa aceitando.
+    fn add_tool(&self, _cancel: &AtomicBool, _notify: &mut dyn FnMut(Download)) -> Result<Outcome> {
+        Ok(Outcome::Current)
+    }
 
     fn downloads_window(&self) -> Option<Window> {
         None

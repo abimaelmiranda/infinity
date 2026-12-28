@@ -2,6 +2,7 @@
 pub mod achievements;
 pub mod anticheat;
 pub mod art;
+pub mod crash;
 pub mod download;
 pub mod emulators;
 pub mod epic;
@@ -12,6 +13,7 @@ pub mod home;
 pub mod http;
 pub mod ign;
 pub mod install;
+pub mod installer;
 pub mod language;
 pub mod launch;
 pub mod manual;

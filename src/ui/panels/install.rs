@@ -7,7 +7,7 @@ use crate::ui::{
 };
 use infinity::{
     download::Download,
-    model::Game,
+    model::{Game, Source},
     store::{Installation, Place, Removal, Store, Window},
     t,
 };
@@ -17,6 +17,8 @@ use std::sync::atomic::AtomicBool;
 pub enum InstallChoice {
     /// Baixa em silêncio para esta pasta.
     Here(Place),
+    /// Baixa antes o programa que falta para instalar por aqui.
+    Tool(Source),
     /// Abre uma janela da loja.
     Open(Window),
     Cancel,
@@ -73,6 +75,7 @@ impl Launcher {
                 let detail = if tight { t!("só {space} livres", space) } else { t!("{space} livres", space) };
                 (InstallChoice::Here(place.clone()), row(place.path.display().to_string(), detail))
             })
+            .chain(self.tool_offer(game.source).map(|row| (InstallChoice::Tool(game.source), row)))
             .chain(store.install_window(game).map(open))
             .collect()
     }
@@ -82,6 +85,7 @@ impl Launcher {
             InstallChoice::Here(place) => {
                 self.transfer(id, move |store, game, cancel, notify| store.install(game, &place, cancel, notify));
             }
+            InstallChoice::Tool(source) => self.choose_tool(source),
             InstallChoice::Open(window) => {
                 if let Err(error) = window.open() {
                     self.notify_user(t!("Não deu certo: {problem}", problem = format!("{error:#}")));

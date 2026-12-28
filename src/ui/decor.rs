@@ -10,7 +10,7 @@ use std::{
 };
 
 /// Movimentos lentos ficam suaves com metade dos quadros, e pela metade do trabalho.
-const FRAME: Duration = Duration::from_millis(33);
+pub const FRAME: Duration = Duration::from_millis(33);
 const RESTING: Duration = Duration::from_millis(400);
 
 /// Desenho de fundo, atrás dos jogos.
@@ -41,7 +41,7 @@ impl Clock {
         Self { time: 0., last: None }
     }
 
-    fn advance(&mut self, moving: bool) {
+    pub fn advance(&mut self, moving: bool) {
         let now = Instant::now();
         // Um quadro atrasado não vira um salto.
         let elapsed = self.last.map_or(0., |last| (now - last).as_secs_f32().min(0.1));
@@ -79,14 +79,19 @@ impl Launcher {
     }
 
     pub fn decor(&self, s: Style) -> Div {
-        let time = self.clock.time;
-        let paint = canvas(|_, _, _| (), move |bounds, _, window, _| Scene { s, bounds, time }.paint(window));
-        // Faíscas paradas não têm o que mostrar.
-        let shown = s.theme.decor != Decor::Sparks || self.settings.moving_background;
-        // Um véu de cor, que nasce no alto à direita e some no canto oposto.
-        let veil = s.blend(45., 0., if s.theme.light { 0.16 } else { 0.18 });
-        div().absolute().size_full().bg(veil).when(shown, |d| d.child(paint.size_full()))
+        backdrop(&self.clock, self.settings.moving_background, s)
     }
+}
+
+/// O desenho do tema na janela inteira.
+pub fn backdrop(clock: &Clock, moving: bool, s: Style) -> Div {
+    let time = clock.time;
+    let paint = canvas(|_, _, _| (), move |bounds, _, window, _| Scene { s, bounds, time }.paint(window));
+    // Faíscas paradas não têm o que mostrar.
+    let shown = s.theme.decor != Decor::Sparks || moving;
+    // Um véu de cor, que nasce no alto à direita e some no canto oposto.
+    let veil = s.blend(45., 0., if s.theme.light { 0.16 } else { 0.18 });
+    div().absolute().size_full().bg(veil).when(shown, |d| d.child(paint.size_full()))
 }
 
 struct Scene {

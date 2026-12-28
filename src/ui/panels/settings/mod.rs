@@ -15,7 +15,9 @@ use crate::ui::{
     view::text::middle,
 };
 use infinity::{
-    epic, retro,
+    epic,
+    model::Source,
+    retro,
     settings::Metric,
     sgdb, steam,
     system::{self, browser, heat, startup},
@@ -130,18 +132,25 @@ impl Launcher {
         let toggle = |which, label, on| (Command::Toggle(which), switch(label, on));
         let settings = &self.settings;
         match section {
-            Section::Accounts => vec![
-                (Command::Steam, row("Steam", account(steam::online::connected(&self.storage)))),
-                (Command::Epic, row("Epic Games", account(epic::online::connected(&self.storage)))),
-                (Command::Retro, row("RetroAchievements", account(retro::connected(&self.storage)))),
-                (
-                    Command::GridKey,
-                    row(
-                        t!("Chave do SteamGridDB"),
-                        if sgdb::has_key(&self.storage) { t!("guardada no cofre") } else { t!("opcional") },
+            Section::Accounts => {
+                let mut list = vec![
+                    (Command::Steam, row("Steam", account(steam::online::connected(&self.storage)))),
+                    (Command::Epic, row("Epic Games", account(epic::online::connected(&self.storage)))),
+                    (Command::Retro, row("RetroAchievements", account(retro::connected(&self.storage)))),
+                    (
+                        Command::GridKey,
+                        row(
+                            t!("Chave do SteamGridDB"),
+                            if sgdb::has_key(&self.storage) { t!("guardada no cofre") } else { t!("opcional") },
+                        ),
                     ),
-                ),
-            ],
+                ];
+                if let Some(tool) = self.tool_command(Source::Epic) {
+                    // Logo abaixo da conta da Epic.
+                    list.insert(2, tool);
+                }
+                list
+            }
             Section::Library => {
                 let mut list = vec![
                     (Command::Cycle(Look::Sort), row(t!("Ordem dos jogos"), self.sort_label())),
@@ -202,6 +211,7 @@ impl Launcher {
                     list.push(toggle(Switch::Updates, t!("Procurar versões novas ao abrir"), settings.check_updates));
                 }
                 list.push((Command::Setup(setup::Task::Start), row(t!("Refazer a configuração inicial"), "")));
+                list.push((Command::Reports, row(t!("Relatórios de falha"), self.reports_label())));
                 list.push((Command::Info, row(t!("Jogos na biblioteca"), self.library.games.len().to_string())));
                 let folder = middle(&self.storage.root.display().to_string(), 50);
                 list.push((Command::Info, row(t!("Pasta de dados"), folder)));

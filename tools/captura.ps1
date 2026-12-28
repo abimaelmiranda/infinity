@@ -20,6 +20,8 @@ function Tecla($h, [int]$vk) {
   Start-Sleep -Milliseconds 120
 }
 New-Item -ItemType Directory -Force $Saida | Out-Null
+# Não toma o lugar do que a pessoa está fazendo.
+$quieto = $env:INFINITY_QUIET; $env:INFINITY_QUIET = '1'
 $p = if ($TelaCheia) { Start-Process $Exe -PassThru } else { Start-Process $Exe -ArgumentList '--janela' -PassThru }
 try {
   for ($i = 0; $i -lt 40 -and $p.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 250; $p.Refresh() }
@@ -42,4 +44,4 @@ try {
     else { Tecla $h $teclas[$passo] }
   }
   $p.Refresh(); "memoria: $([int]($p.WorkingSet64 / 1MB)) MB"
-} finally { if (-not $p.HasExited) { [void]$p.CloseMainWindow(); if (-not $p.WaitForExit(4000)) { $p.Kill() } } }
+} finally { $env:INFINITY_QUIET = $quieto; if (-not $p.HasExited) { [void]$p.CloseMainWindow(); if (-not $p.WaitForExit(4000)) { $p.Kill() } } }

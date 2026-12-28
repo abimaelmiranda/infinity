@@ -72,6 +72,8 @@ pub enum Msg {
     /// Andamento de uma instalação ou atualização pedida aqui.
     Progress(String, Download),
     Installed(String, Result<Installation, String>),
+    /// O programa que faltava a uma loja.
+    ToolReady(Source, Result<Outcome, String>),
     /// Espaço que a pasta de um jogo ocupa.
     Measured(String, Option<u64>),
     /// Pasta lida, com o item que deve ficar selecionado.
@@ -227,6 +229,7 @@ impl Launcher {
             Msg::Measured(id, size) => self.page_measured(&id, size),
             Msg::Progress(id, download) => self.transfers.progress(&id, download),
             Msg::Installed(id, result) => self.installed(&id, result),
+            Msg::ToolReady(source, result) => self.tool_ready(source, result),
         }
     }
 }

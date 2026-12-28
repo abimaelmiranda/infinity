@@ -15,7 +15,7 @@ use crate::ui::{
 use gpui::{Context, Window};
 use infinity::{
     epic, manual,
-    model::ArtKind,
+    model::{ArtKind, Source},
     recomps::Recomp,
     retro, sgdb, steam,
     system::{self, power::Power},
@@ -58,6 +58,8 @@ pub enum Command {
     Address,
     ResumePage,
     ClosePage,
+    /// O programa que falta para instalar os jogos desta loja por aqui.
+    Tool(Source),
     /// Apaga logins e cookies das páginas.
     ErasePages,
     /// Abre o menu de energia.
@@ -95,6 +97,8 @@ pub enum Command {
     /// Um passo do assistente do primeiro início.
     Setup(setup::Task),
     GridKey,
+    /// O que ficou guardado quando o app fechou por erro.
+    Reports,
     /// Passa para a próxima opção de aparência.
     Cycle(Look),
     /// Liga ou desliga uma preferência.
@@ -177,6 +181,7 @@ impl Launcher {
                 self.panels.push(Panel::Epic { busy: false, error: None });
                 self.open_epic_page();
             }
+            Command::Tool(source) => self.choose_tool(source),
             Command::Retro if retro::connected(&self.storage) => self.ask(Question::Retro, &id),
             Command::Retro => self.open_retro(),
             Command::Fullscreen => window.toggle_fullscreen(),
@@ -206,6 +211,7 @@ impl Launcher {
                 self.find_rivals();
                 self.panels.push(Panel::Settings { section: 0, inside: false, selected: 0 });
             }
+            Command::Reports => self.choose_reports(),
             Command::Setup(task) => self.run_setup(task),
             Command::GridKey if sgdb::has_key(&self.storage) => self.ask(Question::GridKey, &id),
             Command::GridKey => self.panels.push(Panel::Key { value: String::new(), busy: false, error: None }),

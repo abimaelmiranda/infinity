@@ -88,6 +88,14 @@ impl Launcher {
             Panel::Confirm { what: Question::AddHeat, .. } => {
                 (t!("Medir a temperatura do processador?").into(), self.heat_explanation())
             }
+            Panel::Confirm { what: Question::Tool(source), .. } => self.tool_question(*source),
+            Panel::Confirm { what: Question::Reports, .. } => (
+                t!("Relatórios de falha").into(),
+                t!("Junto as últimas falhas em um .zip e abro a pasta; nada é enviado sozinho. Vão a versão, o erro e o \
+                 caminho dele no programa. Senhas, contas e biblioteca ficam de fora de propósito, mas o texto do erro \
+                 pode citar um arquivo ou um jogo: dá para ler antes de mandar.")
+                    .into(),
+            ),
             Panel::Confirm { what: Question::Update, .. } => (
                 t!("Reabrir no Infinity {version}?", version = self.updates.ready().unwrap_or_default()),
                 t!("O app fecha, troca os arquivos e volta em alguns segundos. Seus jogos e ajustes ficam como estão. Se \

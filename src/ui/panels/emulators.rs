@@ -241,21 +241,22 @@ impl Launcher {
         }
     }
 
-    /// Só muda enquanto está vazia; depois, mover fica por conta do jogador.
+    /// Mover o que já está instalado fica por conta do jogador; um download em andamento não pode mudar de lugar.
     pub fn open_emulators_folder(&mut self) {
-        let root = self.emulators_root();
-        let used = SYSTEMS
-            .iter()
-            .any(|system| system.installed(&root).is_some() || self.transfers.installing(&transfer(system.id)));
-        match used {
-            true => self.report(system::open(root, "", None)),
-            false => self.open_files(Purpose::Emulators),
+        match SYSTEMS.iter().any(|system| self.transfers.installing(&transfer(system.id))) {
+            true => self.notify_user(t!("Espere a instalação terminar para mudar a pasta")),
+            false => self.change_folder(Purpose::Emulators, &self.emulators_root()),
         }
     }
 
     pub fn choose_emulators_folder(&mut self, folder: PathBuf) {
+        let old = self.emulators_root();
+        if old != folder && SYSTEMS.iter().any(|system| system.installed(&old).is_some()) {
+            self.notify_user(t!("O que já estava em {path} continua lá", path = old.display()));
+        }
         self.settings.emulators = Some(folder);
         self.report(self.storage.save_settings(&self.settings));
+        self.find_all_roms();
     }
 }
 

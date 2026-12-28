@@ -59,6 +59,8 @@ impl Launcher {
                     Question::Restore(_) => t!("Voltar a esta cópia"),
                     Question::Inject(_) => t!("Usar assim mesmo"),
                     Question::AddHeat => t!("Instalar"),
+                    Question::Tool(_) => t!("Baixar"),
+                    Question::Reports => t!("Juntar em um arquivo"),
                     Question::RemoveHeat(_) => t!("Remover"),
                     Question::GridKey | Question::Pages => t!("Apagar"),
                     Question::Steam | Question::Epic | Question::Retro => t!("Desconectar"),

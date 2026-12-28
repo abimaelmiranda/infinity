@@ -11,11 +11,22 @@ use velopack::VelopackApp;
 /// Pasta dos dados, ao lado da dos programas.
 const DATA: &str = "dados";
 const PROGRAMS: &str = "current";
+const PROGRAM: &str = "infinity.exe";
 const UPDATER: &str = "Update.exe";
 
 /// Onde o app guarda os dados quando está instalado ou é a versão portátil; `None` para um executável solto.
 pub fn data() -> Option<PathBuf> {
     root(&std::env::current_exe().ok()?).map(|root| root.join(DATA))
+}
+
+/// Essa pasta é de uma instalação do Infinity.
+pub fn is_installed(root: &Path) -> bool {
+    root.join(UPDATER).is_file() && program(root).is_file()
+}
+
+/// O executável do app em uma instalação.
+pub fn program(root: &Path) -> PathBuf {
+    root.join(PROGRAMS).join(PROGRAM)
 }
 
 fn root(exe: &Path) -> Option<PathBuf> {
@@ -34,6 +45,20 @@ pub fn answer_installer() {
         }
     }
     VelopackApp::build().run();
+    if let (Some(data), Some(local)) = (data(), dirs::data_local_dir()) {
+        bring_log(&local.join("velopack"), &data.with_file_name("velopack.log"));
+    }
+}
+
+/// O Velopack anota o que faz em uma pasta comum da pessoa, sem opção de mudar. O registro do Infinity vem para a dele.
+fn bring_log(logs: &Path, to: &Path) {
+    let log = logs.join("velopack_Infinity.log");
+    // Entre discos não dá para só mudar o nome. Em uso agora, fica para a próxima vez.
+    if log.is_file() && fs::copy(&log, to).is_ok() {
+        _ = fs::remove_file(log);
+        // Só sai se nenhum outro programa a usa.
+        _ = fs::remove_dir(logs);
+    }
 }
 
 /// Instalar por cima começa uma pasta nova. A antiga fica ao lado, com um sufixo no nome, e é apagada logo depois daqui.
@@ -98,6 +123,22 @@ mod tests {
         assert!(old.join("library.json").is_file(), "a antiga continua inteira até o fim");
         fs::remove_dir_all(old.parent().unwrap()).unwrap();
         assert_eq!(fs::read_to_string(new.join("library.json")).unwrap(), "jogos");
+    }
+
+    #[test]
+    fn recolhe_so_o_proprio_registro() {
+        let dir = tempfile::tempdir().unwrap();
+        let (logs, to) = (dir.path().join("velopack"), dir.path().join("velopack.log"));
+        fs::create_dir(&logs).unwrap();
+        fs::write(logs.join("velopack_Infinity.log"), "nosso").unwrap();
+        fs::write(logs.join("velopack_Outro.log"), "de outro").unwrap();
+        bring_log(&logs, &to);
+        assert_eq!(fs::read_to_string(&to).unwrap(), "nosso");
+        assert!(logs.join("velopack_Outro.log").is_file());
+        fs::remove_file(logs.join("velopack_Outro.log")).unwrap();
+        fs::write(logs.join("velopack_Infinity.log"), "novo").unwrap();
+        bring_log(&logs, &to);
+        assert!(!logs.exists());
     }
 
     #[test]

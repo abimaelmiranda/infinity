@@ -77,19 +77,19 @@ impl Launcher {
         recomps::all().iter().map(line).chain([(Command::RecompsFolder, folder)]).collect()
     }
 
-    /// Só muda enquanto está vazia; depois, mover fica por conta do jogador.
+    /// Mover o que já está instalado fica por conta do jogador; um download em andamento não pode mudar de lugar.
     pub(super) fn open_recomps_folder(&mut self) {
-        let root = self.recomps_root();
-        let used = recomps::all()
-            .iter()
-            .any(|recomp| recomp.installed(&root).is_some() || self.transfers.installing(&transfer(recomp)));
-        match used {
-            true => self.report(system::open(root, "", None)),
-            false => self.open_files(Purpose::Recomps),
+        match recomps::all().iter().any(|recomp| self.transfers.installing(&transfer(recomp))) {
+            true => self.notify_user(t!("Espere a instalação terminar para mudar a pasta")),
+            false => self.change_folder(Purpose::Recomps, &self.recomps_root()),
         }
     }
 
     pub(super) fn choose_recomps_folder(&mut self, folder: PathBuf) {
+        let old = self.recomps_root();
+        if old != folder && recomps::all().iter().any(|recomp| recomp.installed(&old).is_some()) {
+            self.notify_user(t!("O que já estava em {path} continua lá", path = old.display()));
+        }
         self.settings.recomps = Some(folder);
         self.report(self.storage.save_settings(&self.settings));
     }

@@ -19,7 +19,7 @@ pub struct Update {
     info: Box<UpdateInfo>,
 }
 
-/// Uma versão de teste, como 1.0.0-teste.1, também recebe as de teste; as outras, só as definitivas.
+/// Uma versão de teste, como 1.0.0-beta.1, também recebe as de teste; as outras, só as definitivas.
 const TESTING: bool = !env!("CARGO_PKG_VERSION_PRE").is_empty();
 
 fn manager() -> Option<UpdateManager> {

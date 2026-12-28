@@ -14,6 +14,8 @@ pub struct Disk {
     pub root: PathBuf,
     /// Bytes livres.
     pub free: u64,
+    /// Fica no PC; não é pendrive, CD nem rede.
+    pub fixed: bool,
 }
 
 pub fn list() -> Vec<Disk> {

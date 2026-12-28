@@ -18,10 +18,14 @@ pub enum Question {
     Power(Power),
     /// Medir a temperatura do processador.
     AddHeat,
+    /// Baixar o programa que falta para instalar os jogos desta loja por aqui.
+    Tool(Source),
     /// Tirar o ajudante; com `true`, também o driver.
     RemoveHeat(bool),
     /// Trocar o save atual pela cópia feita nesta hora.
     Restore(u64),
+    /// Juntar as falhas guardadas para a pessoa mandar.
+    Reports,
     /// Fechar o app e reabrir na versão nova.
     Update,
     /// Pôr o contador dentro de um jogo com este anti-cheat.
@@ -46,9 +50,11 @@ impl Launcher {
             Question::Files => return self.uninstall(id),
             Question::Power(power) => return self.apply_power(power),
             Question::AddHeat => return self.add_heat(),
+            Question::Tool(source) => return self.add_tool(source),
             Question::RemoveHeat(driver) => return self.remove_heat(driver),
             Question::Restore(at) => return self.restore_save(id, at),
             Question::Inject(_) => return self.set_place(id, Some(CounterPlace::Inside)),
+            Question::Reports => return self.pack_reports(),
             Question::Update => return self.apply_update(cx),
             Question::Pages => {
                 self.close_web();

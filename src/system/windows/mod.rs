@@ -3,12 +3,14 @@
 pub mod browser;
 pub mod clock;
 pub mod compat;
+pub mod crash;
 pub mod desktop;
 pub mod disks;
 pub mod fps;
 pub mod heat;
 pub mod home;
 pub mod input;
+pub mod installed;
 pub mod language;
 pub mod launchers;
 pub mod library;

@@ -5,8 +5,9 @@ default-members = [".", "overlay"]
 
 [package]
 name = "infinity"
-version = "1.0.0-teste.1"
+version = "1.0.0-beta.1"
 edition = "2024"
+license = "MIT"
 default-run = "infinity"
 description = "Biblioteca de jogos com interface de console"
 
@@ -54,6 +55,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_System_Com",
     "Win32_System_IO",
     "Win32_System_JobObjects",
+    "Win32_System_Kernel",
     "Win32_System_LibraryLoader",
     "Win32_System_Memory",
     "Win32_System_Pipes",

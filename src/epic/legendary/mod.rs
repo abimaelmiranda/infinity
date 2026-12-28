@@ -4,6 +4,7 @@
 //! Ele guarda a conta em um arquivo de texto puro. Aqui ele só recebe o token de acesso, que vence
 //! em poucas horas, e o arquivo é apagado assim que o login termina. O token que renova a sessão
 //! nunca sai do nosso cofre.
+mod fetch;
 mod folder;
 mod output;
 
@@ -20,6 +21,7 @@ use crate::{
     t,
 };
 use anyhow::{Context, Result, bail};
+pub use fetch::{OFFERED, TOOL, fetch};
 use folder::{MARKER, claim, folder_name, release};
 use output::{Progress, explain, failure};
 use serde::Deserialize;
