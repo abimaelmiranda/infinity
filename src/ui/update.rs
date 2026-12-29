@@ -2,6 +2,7 @@
 use crate::ui::{Launcher, Msg, panels::question::Question, plain, view::text::bytes};
 use gpui::Context;
 use infinity::{
+    catalog::{self, Catalog},
     system::startup,
     t,
     update::{self, Update},
@@ -51,7 +52,28 @@ impl Launcher {
     /// Ao abrir, sem incomodar: só avisa se houver uma versão nova.
     pub(super) fn first_update_check(&mut self) {
         if self.settings.check_updates {
+            self.find_catalog();
             self.find_update(false);
+        }
+    }
+
+    /// Sem aviso, dê certo ou não: o que já está no PC continua servindo.
+    fn find_catalog(&self) {
+        let storage = self.storage.clone();
+        self.background(move |_, tx| {
+            if startup::launched() {
+                startup::wait_for_network();
+            }
+            if let Ok(Some(catalog)) = catalog::find(&storage) {
+                _ = tx.send_blocking(Msg::CatalogFound(catalog));
+            }
+        });
+    }
+
+    /// Com uma lista aberta, as linhas mudariam debaixo da seleção: aí ele só vale na próxima vez.
+    pub(super) fn catalog_found(&self, catalog: &'static Catalog) {
+        if self.panels.is_empty() {
+            catalog.activate();
         }
     }
 

@@ -65,6 +65,10 @@ São dois arquivos, e nenhum pede administrador:
 Nos dois, Configurações > Sobre procura, baixa e aplica as versões novas. Ao abrir, o Infinity só avisa que existe uma;
 dá para desligar ali mesmo.
 
+A lista de emuladores e recompilações se atualiza sozinha ao abrir, sem versão nova do app: vem do
+[infinity-deps](https://github.com/abimaelmiranda/infinity-deps). Desligar a procura de versões também desliga essa. Um
+item com **atualize o Infinity** precisa de uma versão mais nova do app.
+
 ## De onde vêm os jogos
 
 - **Steam**, sem login: instalados, já jogados e o tempo de jogo, lidos do cliente local.
@@ -188,7 +192,7 @@ oficial. Nenhum jogo é distribuído.
 **Instalar** baixa a última versão do projeto oficial, confere o SHA-256 publicado pelo GitHub e põe o jogo na
 biblioteca. Fica em `Recomps`, na primeira pasta `Games` ou `Jogos` do PC, ou em outra escolhida, e atualizar mantém o
 que o jogo gravou ali. A maioria pede a sua cópia ao abrir pela primeira vez; alguns a pedem já na instalação, como o
-inFAMOUS 2, que é montado ali mesmo, e o God of War III e o The Order: 1886, que já abrem configurados. O primeiro
+inFAMOUS 2 e o Ratchet & Clank: Tools of Destruction, que são montados ali mesmo, e o God of War III e o The Order: 1886, que já abrem configurados. O primeiro
 inFAMOUS abre o instalador do próprio projeto, que baixa ferramentas da Microsoft e pode pedir permissão ao Windows; ao
 terminar, o jogo entra na biblioteca.
 

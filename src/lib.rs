@@ -2,6 +2,7 @@
 pub mod achievements;
 pub mod anticheat;
 pub mod art;
+pub mod catalog;
 pub mod crash;
 pub mod download;
 pub mod emulators;

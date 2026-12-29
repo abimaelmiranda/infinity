@@ -66,6 +66,10 @@ There are two files, and neither asks for administrator rights:
 In both, Settings > About looks for, downloads and applies new versions. When it opens, Infinity only tells you there is
 one; you can turn that off right there.
 
+The list of emulators and recompilations updates itself on opening, without a new version of the app: it comes from
+[infinity-deps](https://github.com/abimaelmiranda/infinity-deps). Turning off the version check turns this off too. An
+item marked **update Infinity** needs a newer version of the app.
+
 ## Where games come from
 
 - **Steam**, without logging in: installed games, played games and play time, read from the local client.
@@ -191,7 +195,7 @@ game is distributed.
 **Install** downloads the latest version from the official project, checks the SHA-256 published by GitHub and puts the
 game in the library. It is kept in `Recomps`, in the PC's first `Games` or `Jogos` folder, or in another one you choose,
 and updating keeps what the game wrote there. Most ask for your copy when first opened; some ask for it while
-installing, like inFAMOUS 2, which is built right there, and God of War III and The Order: 1886, which open already set
+installing, like inFAMOUS 2 and Ratchet & Clank: Tools of Destruction, which are built right there, and God of War III and The Order: 1886, which open already set
 up. The first inFAMOUS opens the project's own installer, which downloads Microsoft tools and may ask Windows for
 permission; when it finishes, the game joins the library.
 

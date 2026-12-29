@@ -4,7 +4,7 @@ mod ui;
 
 use gpui::{App, Bounds, Context, Render, TitlebarOptions, Window, WindowBounds, WindowOptions, prelude::*, px, size};
 use infinity::{
-    crash, install,
+    catalog, crash, install,
     installer::{self, Payload},
     language::Language,
     storage::Storage,
@@ -38,6 +38,7 @@ fn main() {
         return system::bring_to_front(TITLE);
     }
     crash::watch(&storage.root);
+    catalog::load(&storage);
     let settings = storage.load_settings();
     settings.language.unwrap_or_else(Language::of_system).activate();
     let fullscreen = startup::launched() || settings.fullscreen;

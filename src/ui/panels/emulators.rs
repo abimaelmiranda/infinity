@@ -11,7 +11,8 @@ use crate::ui::{
     view::text::middle,
 };
 use infinity::{
-    emulators::{self, Firmware, SYSTEMS, System},
+    catalog::Waiting,
+    emulators::{self, Firmware, System},
     language::translate,
     model::{Game, Launch},
     package::Outcome,
@@ -45,24 +46,25 @@ impl Launcher {
     }
 
     fn games_folder(&self, system: &System) -> PathBuf {
-        let chosen = self.settings.roms.get(system.id).cloned();
+        let chosen = self.settings.roms.get(&system.id).cloned();
         chosen.unwrap_or_else(|| system.default_games(&self.emulators_root()))
     }
 
     /// Um console por linha e a pasta de todos no fim.
     pub fn emulators_commands(&self) -> Commands {
         let root = self.emulators_root();
-        let systems = SYSTEMS.iter().map(|system| {
-            let detail = match self.install_status(&transfer(system.id)) {
+        let systems = emulators::all().iter().map(|system| {
+            let detail = match self.install_status(&transfer(&system.id)) {
                 Some((status, _)) => status,
                 None if system.installed(&root).is_none() => t!("instalar o {emulator}", emulator = system.emulator),
                 None if !system.has_firmware(&root) => t!("{emulator} · falta a BIOS", emulator = system.emulator),
-                None => format!("{} · {}", system.emulator, count(self.roms_of(system.id))),
+                None => format!("{} · {}", system.emulator, count(self.roms_of(&system.id))),
             };
-            (Command::Emulator(Task::Choose, system.id), row(translate(system.name), detail))
+            (Command::Emulator(Task::Choose, &system.id), row(translate(&system.name), detail))
         });
         let folder = row(t!("Pasta"), middle(&root.display().to_string(), 34));
-        systems.chain([(Command::EmulatorsFolder, folder)]).collect()
+        let waiting = emulators::waiting().map(outdated);
+        systems.chain(waiting).chain([(Command::EmulatorsFolder, folder)]).collect()
     }
 
     pub fn emulator_commands(&self, id: &'static str) -> Commands {
@@ -81,7 +83,7 @@ impl Launcher {
             task(Task::GamesFolder, row(t!("Pasta dos jogos"), folder)),
         ];
         let state = if system.has_firmware(&root) { t!("pronta") } else { t!("falta colocar") };
-        match system.firmware {
+        match &system.firmware {
             Firmware::None => {}
             Firmware::Bios(_) => list.push(task(Task::Firmware, row(t!("BIOS do console"), state))),
             Firmware::Ps3 => list.push(task(Task::Firmware, row(t!("Firmware do PS3"), state))),
@@ -108,7 +110,7 @@ impl Launcher {
     pub fn emulator_text(&self, id: &str) -> (String, String) {
         let Some(system) = emulators::find(id) else { return (String::new(), String::new()) };
         let root = self.emulators_root();
-        let text = match (self.install_status(&transfer(id)), system.firmware) {
+        let text = match (self.install_status(&transfer(id)), &system.firmware) {
             (Some((status, _)), _) => status,
             _ if system.installed(&root).is_none() => {
                 t!("O {emulator} vem direto do projeto oficial.", emulator = system.emulator)
@@ -122,7 +124,7 @@ impl Launcher {
             _ => t!("Ponha os jogos na pasta e procure. Na primeira vez, abra o emulador para conferir o controle.")
                 .into(),
         };
-        (format!("{} · {}", translate(system.name), system.emulator), text)
+        (format!("{} · {}", translate(&system.name), system.emulator), text)
     }
 
     pub fn emulator_progress(&self, id: &str) -> Option<f32> {
@@ -158,20 +160,20 @@ impl Launcher {
             self.settings.emulators = Some(root.clone());
             self.report(self.storage.save_settings(&self.settings));
         }
-        let cancel = self.transfers.begin(&transfer(system.id));
+        let cancel = self.transfers.begin(&transfer(&system.id));
         self.background(move |_, tx| {
-            let mut notify = |download| _ = tx.send_blocking(Msg::Progress(transfer(system.id), download));
+            let mut notify = |download| _ = tx.send_blocking(Msg::Progress(transfer(&system.id), download));
             let result = plain(system.install(&root, &cancel, &mut notify));
             _ = tx.send_blocking(Msg::EmulatorInstalled(system, result));
         });
     }
 
     pub fn emulator_installed(&mut self, system: &'static System, result: Result<Outcome, String>) {
-        self.transfers.finish(&transfer(system.id));
+        self.transfers.finish(&transfer(&system.id));
         if result.is_ok() {
             self.find_roms(system, false);
         }
-        let name = system.emulator;
+        let name = &system.emulator;
         self.notify_user(match result {
             Ok(Outcome::Done) => t!("{name} está pronto", name),
             Ok(Outcome::Current) => t!("{name} já está na versão mais nova", name),
@@ -183,7 +185,7 @@ impl Launcher {
     /// Põe na biblioteca o que estiver na pasta de cada console instalado.
     pub fn find_all_roms(&self) {
         let root = self.emulators_root();
-        for system in SYSTEMS.iter().filter(|system| system.installed(&root).is_some()) {
+        for system in emulators::all().iter().filter(|system| system.installed(&root).is_some()) {
             self.find_roms(system, false);
         }
     }
@@ -204,13 +206,13 @@ impl Launcher {
             }
             return;
         };
-        let new = self.library.merge_roms(system.id, found);
+        let new = self.library.merge_roms(&system.id, found);
         self.dirty = true;
         self.reorder(None);
         if new > 0 {
             self.notify_user(match new {
-                1 => t!("1 jogo novo de {console}", console = translate(system.name)),
-                _ => t!("{new} jogos novos de {console}", new, console = translate(system.name)),
+                1 => t!("1 jogo novo de {console}", console = translate(&system.name)),
+                _ => t!("{new} jogos novos de {console}", new, console = translate(&system.name)),
             });
             self.download_art();
             self.enrich();
@@ -243,7 +245,7 @@ impl Launcher {
 
     /// Mover o que já está instalado fica por conta do jogador; um download em andamento não pode mudar de lugar.
     pub fn open_emulators_folder(&mut self) {
-        match SYSTEMS.iter().any(|system| self.transfers.installing(&transfer(system.id))) {
+        match emulators::all().iter().any(|system| self.transfers.installing(&transfer(&system.id))) {
             true => self.notify_user(t!("Espere a instalação terminar para mudar a pasta")),
             false => self.change_folder(Purpose::Emulators, &self.emulators_root()),
         }
@@ -251,13 +253,18 @@ impl Launcher {
 
     pub fn choose_emulators_folder(&mut self, folder: PathBuf) {
         let old = self.emulators_root();
-        if old != folder && SYSTEMS.iter().any(|system| system.installed(&old).is_some()) {
+        if old != folder && emulators::all().iter().any(|system| system.installed(&old).is_some()) {
             self.notify_user(t!("O que já estava em {path} continua lá", path = old.display()));
         }
         self.settings.emulators = Some(folder);
         self.report(self.storage.save_settings(&self.settings));
         self.find_all_roms();
     }
+}
+
+/// A linha do que só um Infinity mais novo sabe instalar.
+pub(super) fn outdated(one: &'static Waiting) -> (Command, Row) {
+    (Command::Info, row(&one.name, t!("atualize o Infinity")))
 }
 
 pub(super) fn count(games: usize) -> String {

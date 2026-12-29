@@ -2639,7 +2639,7 @@ dependencies = [
 
 [[package]]
 name = "infinity"
-version = "1.0.0-beta.5"
+version = "1.0.0-beta.6"
 dependencies = [
  "anyhow",
  "async-channel",
@@ -2658,6 +2658,7 @@ dependencies = [
  "ring",
  "ruzstd",
  "sdl3-sys",
+ "semver",
  "serde",
  "serde_json",
  "sevenz-rust2",

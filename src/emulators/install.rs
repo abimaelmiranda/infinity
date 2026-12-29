@@ -30,8 +30,8 @@ impl System {
         notify: &mut dyn FnMut(Download),
     ) -> Result<Outcome> {
         let dir = self.dir(root);
-        let locate = |unpacked: &Path| find_program(unpacked, self.program);
-        let place = Place { name: self.emulator, dir: &dir, locate: &locate };
+        let locate = |unpacked: &Path| find_program(unpacked, &self.program);
+        let place = Place { name: &self.emulator, dir: &dir, locate: &locate, keep: &[] };
         let Some(installed) = package.unpack_into(&place, cancel, notify)? else { return Ok(Outcome::Cancelled) };
         self.prepare(&dir)?;
         fs::create_dir_all(self.default_games(root))?;
@@ -41,18 +41,18 @@ impl System {
 
     /// Faz o emulador guardar tudo na própria pasta e põe a configuração inicial, se ainda não houver uma.
     fn prepare(&self, dir: &Path) -> Result<()> {
-        match self.portable {
+        match &self.portable {
             Portable::Already => {}
             Portable::File(name) if dir.join(name).exists() => {}
             Portable::File(name) => fs::write(dir.join(name), "")?,
             Portable::Folder(name) => fs::create_dir_all(dir.join(name))?,
         }
-        if let Some((name, text)) = self.setup
-            && let file = dir.join(name)
+        if let Some(setup) = &self.setup
+            && let file = dir.join(&setup.file)
             && !file.exists()
         {
             fs::create_dir_all(file.parent().expect("dentro do emulador"))?;
-            fs::write(file, text)?;
+            fs::write(file, setup.lines.join("\n") + "\n")?;
         }
         Ok(())
     }
@@ -63,7 +63,7 @@ mod tests {
     use super::*;
     use crate::{
         download::Phase,
-        emulators::{SYSTEMS, find},
+        emulators::find,
         package::{
             archive::tests::{write, zip_with},
             tests::{serve, sha256},
@@ -104,7 +104,7 @@ mod tests {
     fn cancelar_nao_deixa_nada() {
         let dir = tempfile::tempdir().unwrap();
         let package = Package { version: "1".into(), file: "x.zip".into(), url: serve(vec![0; 9]), sha256: None };
-        let result = SYSTEMS[0].install_package(dir.path(), &package, &AtomicBool::new(true), &mut |_| {});
+        let result = find("ps1").unwrap().install_package(dir.path(), &package, &AtomicBool::new(true), &mut |_| {});
         assert_eq!(result.unwrap(), Outcome::Cancelled);
         assert!(fs::read_dir(dir.path()).unwrap().next().is_none());
     }

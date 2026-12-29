@@ -5,7 +5,7 @@ default-members = [".", "overlay"]
 
 [package]
 name = "infinity"
-version = "1.0.0-beta.5"
+version = "1.0.0-beta.6"
 edition = "2024"
 license = "MIT"
 default-run = "infinity"
@@ -28,6 +28,7 @@ qrcode = { version = "0.14", default-features = false }
 raw-window-handle = "0.6"
 ring = "0.17"
 ruzstd = "0.7"
+semver = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sevenz-rust2 = { version = "0.30", default-features = false, features = ["util"] }
@@ -83,8 +84,6 @@ libc = "0.2"
 
 [build-dependencies]
 embed-resource = "3"
-flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
-serde_json = "1"
 
 [dev-dependencies]
 tempfile = "3"

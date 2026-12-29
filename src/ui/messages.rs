@@ -91,6 +91,7 @@ pub enum Msg {
     Translated(String, String, Option<String>),
     TranslateFinished,
     /// A versão nova do app, se há uma, e se foi a pessoa que pediu a procura.
+    CatalogFound(&'static infinity::catalog::Catalog),
     UpdateFound(bool, Result<Option<Update>, String>),
     /// Porcentagem baixada dela.
     UpdateProgress(i16),
@@ -186,6 +187,7 @@ impl Launcher {
                     self.translate_descriptions();
                 }
             }
+            Msg::CatalogFound(catalog) => self.catalog_found(catalog),
             Msg::UpdateFound(asked, result) => self.update_found(asked, result),
             Msg::UpdateProgress(done) => self.update_progress(done),
             Msg::UpdateReady(result) => self.update_ready(result),

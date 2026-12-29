@@ -1,6 +1,5 @@
 //! Confere as traduções com o que o código usa: nada faltando, nada sobrando e os mesmos valores em cada texto.
 use super::Language;
-use crate::{emulators, recomps, tuning::Choice};
 use std::{
     collections::BTreeSet,
     fs,
@@ -53,11 +52,6 @@ fn used() -> BTreeSet<String> {
             }
         }
     }
-    let catalogue = recomps::all().iter().flat_map(|recomp| [&recomp.note, &recomp.needs]);
-    keys.extend(catalogue.cloned());
-    keys.extend(recomps::all().iter().flat_map(recomps::Recomp::problems).cloned());
-    let lists = recomps::all().iter().filter_map(|recomp| recomp.tuning.as_ref()).chain(emulators::tuning::all());
-    keys.extend(lists.flat_map(|list| &list.options).flat_map(Choice::texts).cloned());
     keys
 }
 

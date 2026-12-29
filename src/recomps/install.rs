@@ -127,7 +127,7 @@ impl Recomp {
         let mut installed = None;
         for step in &recipe.steps {
             let done = match step {
-                Step::Download { package, sha256, beta } => {
+                Step::Download { package, sha256, beta, keep } => {
                     let wanted = Wanted { part: package, end: ".zip", sha256: sha256.as_deref(), beta: *beta };
                     let package = find(&wanted)?;
                     if before.as_ref().is_some_and(|old| old.version == package.version && !recipe.is_stale(old)) {
@@ -139,7 +139,7 @@ impl Recomp {
                         let found = builds || unpacked.join(&recipe.program).is_file();
                         found.then(|| PathBuf::from(&recipe.program))
                     };
-                    let place = Place { name: &self.project, dir: &dir, locate: &locate };
+                    let place = Place { name: &self.project, dir: &dir, locate: &locate, keep };
                     installed = package.unpack_into(&place, cancel, notify)?;
                     installed.is_some()
                 }
@@ -241,7 +241,11 @@ mod tests {
     fn follow(recomp: &Recomp, root: &Path, chosen: Option<&Path>, version: &str, cancel: bool) -> Result<Outcome> {
         // O Windows já traz um programa que serve de extrator: o `cmd`.
         let cmd = fs::read(Path::new(&std::env::var_os("SystemRoot").unwrap()).join("System32/cmd.exe")).unwrap();
-        let data = zip_with(&[("jogo/abre.exe", &b"programa"[..]), ("jogo/extrai.exe", &cmd)]);
+        let data = zip_with(&[
+            ("jogo/abre.exe", &b"programa"[..]),
+            ("jogo/ajustes.ini", b"padrao"),
+            ("jogo/extrai.exe", &cmd),
+        ]);
         let find = |wanted: &Wanted| {
             assert_eq!(wanted.part, "Win64");
             let sha256 = Some(sha256(&data));
@@ -258,7 +262,7 @@ mod tests {
         fs::write(&chosen, "disco").unwrap();
         let recomp = recomp(
             r#"{ "steps": [
-                { "do": "download", "package": "Win64" },
+                { "do": "download", "package": "Win64", "keep": ["ajustes.ini"] },
                 { "do": "copy", "to": "data/a.iso" },
                 { "do": "run", "program": "extrai.exe", "args": ["/c", "copy", "{jogo}", "pronto.bin"] }
             ], "file": ["iso"], "program": "abre.exe", "args": "-g teste" }"#,
@@ -271,10 +275,13 @@ mod tests {
         let game = recomp.game(&root).unwrap();
         assert_eq!((game.id.as_str(), game.title.as_str(), game.installed), ("recomp:teste", "Teste", true));
         assert_eq!(game.launch, Launch::Exe { path: home.join("abre.exe"), args: "-g teste".into() });
+        assert_eq!(fs::read_to_string(home.join("ajustes.ini")).unwrap(), "padrao");
         fs::write(home.join("save"), "meu").unwrap();
+        fs::write(home.join("ajustes.ini"), "meus").unwrap();
         assert_eq!(follow(&recomp, &root, Some(&chosen), "1", false).unwrap(), Outcome::Current);
         assert_eq!(follow(&recomp, &root, Some(&chosen), "2", false).unwrap(), Outcome::Done);
         assert_eq!(fs::read_to_string(home.join("save")).unwrap(), "meu");
+        assert_eq!(fs::read_to_string(home.join("ajustes.ini")).unwrap(), "meus");
     }
 
     #[test]
@@ -412,7 +419,7 @@ mod tests {
             let repository = recomp.page.strip_prefix("https://github.com/").unwrap();
             for step in &recipe.steps {
                 let wanted = match step {
-                    Step::Download { package, sha256, beta } => {
+                    Step::Download { package, sha256, beta, .. } => {
                         Wanted { part: package, end: ".zip", sha256: sha256.as_deref(), beta: *beta }
                     }
                     Step::Setup { package, .. } => Wanted { part: package, end: ".exe", sha256: None, beta: false },

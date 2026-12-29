@@ -1,72 +1,136 @@
 //! Um emulador para cada console: baixa do projeto oficial, instala em uma pasta própria e abre os jogos.
 //! BIOS, firmware e jogos são de cada um; nada disso é baixado aqui.
-mod catalog;
 mod games;
 mod install;
 mod release;
 pub mod tuning;
 
-use crate::{language::translate, manual, package::Installed, settings::Settings, storage::Storage, system, t};
+use crate::{
+    catalog::{self, Waiting},
+    language::translate,
+    manual,
+    package::{Installed, archive::inside},
+    settings::Settings,
+    storage::Storage,
+    system, t,
+};
 use anyhow::{Context, Result, bail};
-pub use catalog::SYSTEMS;
+use serde::Deserialize;
 use std::{
     fs,
     path::{Path, PathBuf},
 };
 
 /// Onde o projeto publica as versões.
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase", deny_unknown_fields)]
 enum Origin {
     /// Repositório, um pedaço do nome do arquivo e o final dele. O GitHub informa o SHA-256.
-    GitHub(&'static str, &'static str, &'static str),
+    GitHub { repository: String, package: String, end: String },
     /// O Dolphin publica no próprio site, por HTTPS e sem assinatura.
     Dolphin,
 }
 
 /// O que faz o emulador guardar tudo na própria pasta.
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
 enum Portable {
     Already,
-    File(&'static str),
-    Folder(&'static str),
+    File(String),
+    Folder(String),
 }
 
 /// O que falta trazer do console de verdade.
-#[derive(Clone, Copy, PartialEq)]
+#[derive(PartialEq, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Firmware {
     None,
     /// Arquivo que vai para esta pasta do emulador.
-    Bios(&'static str),
+    Bios(String),
     /// Atualização oficial do PS3, que o próprio emulador instala.
     Ps3,
 }
 
 /// Como os jogos aparecem no disco.
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase", deny_unknown_fields)]
 enum Shape {
-    Files(&'static [&'static str]),
+    Files(Vec<String>),
     /// Pasta com este programa dentro e o título neste PARAM.SFO.
     Folder {
-        program: &'static str,
-        info: &'static str,
+        program: String,
+        info: String,
     },
 }
 
+/// A configuração inicial, para quem não vem com o controle mapeado.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Setup {
+    file: String,
+    lines: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct System {
-    pub id: &'static str,
-    pub name: &'static str,
-    pub emulator: &'static str,
+    /// O nome do arquivo da ficha.
+    pub id: String,
+    pub name: String,
+    pub emulator: String,
     pub firmware: Firmware,
     origin: Origin,
     /// Começo do nome do programa; o final muda conforme a versão.
-    program: &'static str,
+    program: String,
     portable: Portable,
-    /// Configuração inicial, para quem não vem com o controle mapeado: arquivo e conteúdo.
-    setup: Option<(&'static str, &'static str)>,
+    setup: Option<Setup>,
     /// `{}` é o jogo.
-    args: &'static str,
-    shape: Shape,
+    args: String,
+    games: Shape,
+    /// O que dá para ajustar por aqui.
+    pub(crate) tuning: Option<tuning::List>,
+}
+
+impl catalog::Entry for System {
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn problem(&self) -> Option<String> {
+        let mut paths = vec![&self.emulator];
+        match &self.portable {
+            Portable::Already => {}
+            Portable::File(path) | Portable::Folder(path) => paths.push(path),
+        }
+        if let Firmware::Bios(path) = &self.firmware {
+            paths.push(path);
+        }
+        paths.extend(self.setup.iter().map(|setup| &setup.file));
+        let leaves = |path: &&String| path.is_empty() || inside(Path::new(""), path).is_none();
+        match () {
+            _ if paths.iter().any(leaves) => Some("um caminho sai da pasta do emulador".into()),
+            _ if self.program.is_empty() || !self.args.contains("{}") => Some("falta como abrir o jogo".into()),
+            _ => self.tuning.as_ref()?.problem(),
+        }
+    }
+
+    fn texts(&self) -> Vec<&String> {
+        self.tuning.iter().flat_map(tuning::List::texts).collect()
+    }
+}
+
+/// Os emuladores, pela ordem do nome do console.
+pub fn all() -> &'static [System] {
+    &catalog::current().emulators
+}
+
+/// Os que só um Infinity mais novo sabe instalar.
+pub fn waiting() -> impl Iterator<Item = &'static Waiting> {
+    catalog::current().waiting.iter().filter(|one| one.console.is_none())
 }
 
 pub fn find(id: &str) -> Option<&'static System> {
-    SYSTEMS.iter().find(|system| system.id == id)
+    all().iter().find(|system| system.id == id)
 }
 
 /// Pasta escolhida ou "Emuladores" dentro da primeira pasta de jogos do PC.
@@ -76,12 +140,12 @@ pub fn root(settings: &Settings, storage: &Storage) -> PathBuf {
 
 impl System {
     pub fn dir(&self, root: &Path) -> PathBuf {
-        root.join(self.emulator)
+        root.join(&self.emulator)
     }
 
     /// Pasta de jogos usada enquanto outra não é escolhida.
     pub fn default_games(&self, root: &Path) -> PathBuf {
-        root.join("Jogos").join(self.name)
+        root.join("Jogos").join(&self.name)
     }
 
     pub fn installed(&self, root: &Path) -> Option<Installed> {
@@ -96,7 +160,7 @@ impl System {
 
     pub fn has_firmware(&self, root: &Path) -> bool {
         let dir = self.dir(root);
-        match self.firmware {
+        match &self.firmware {
             Firmware::None => true,
             Firmware::Bios(folder) => fs::read_dir(dir.join(folder)).into_iter().flatten().flatten().any(|entry| {
                 // Uma BIOS de PlayStation tem pelo menos 512 KB; os outros arquivos da pasta são menores.
@@ -107,7 +171,7 @@ impl System {
     }
 
     pub fn add_firmware(&self, root: &Path, file: &Path) -> Result<()> {
-        match self.firmware {
+        match &self.firmware {
             Firmware::None => {}
             Firmware::Bios(folder) => {
                 let folder = self.dir(root).join(folder);
@@ -129,13 +193,13 @@ impl System {
     }
 
     /// Abre um jogo em tela cheia e devolve o processo.
-    pub fn launch(&self, root: &Path, game: &Path) -> Result<Option<u32>> {
+    pub fn launch(&'static self, root: &Path, game: &Path) -> Result<Option<u32>> {
         if !game.is_file() {
             bail!(t!("{path} não foi encontrado", path = game.display()));
         }
         let program = self.program(root)?;
         if !self.has_firmware(root) {
-            bail!(t!("falta a BIOS do {console}: veja em Menu > Emuladores", console = translate(self.name)));
+            bail!(t!("falta a BIOS do {console}: veja em Menu > Emuladores", console = translate(&self.name)));
         }
         system::open(&program, &self.args.replace("{}", &quoted(game)), program.parent())
     }

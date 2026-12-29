@@ -94,11 +94,13 @@ As regras de organização e o vocabulário para quem vem de C# ou Java estão e
 - `src/anticheat.rs`: reconhece um anti-cheat pelos arquivos do jogo.
 - `src/saves`: a lista de onde os jogos salvam (`list.rs`), a procura no disco (`locate.rs`) e as cópias (`archive.rs`).
   `src/ui/panels/saves.rs` mostra e restaura.
-- `src/emulators`: catálogo, instalação, jogos e ajustes dos emuladores.
+- `src/catalog`: o catálogo de emuladores e recompilações. Uma cópia vai no app (`assets/catalog.json`), e a publicada no
+  [infinity-deps](https://github.com/abimaelmiranda/infinity-deps) é baixada ao abrir. `read.rs` lê, `remote.rs` baixa e
+  `check.rs` confere antes de publicar.
+- `src/emulators`: instalação, jogos e ajustes dos emuladores.
 - `src/tuning`: muda ajustes no arquivo de configuração de outro programa (INI, TOML ou JSON); para emuladores e
   recompilações.
-- `src/recomps`: o catálogo de recompilações, que o `build.rs` monta com os arquivos de `assets/recomps`. `recipe.rs`
-  são os passos que uma receita pode ter, e `install.rs` os executa.
+- `src/recomps`: as recompilações. `recipe.rs` são os passos que uma receita pode ter, e `install.rs` os executa.
 - `src/package`: baixar, conferir e abrir um pacote do GitHub, para emuladores e recompilações.
 - `src/ui/monitor.rs`: junta as medições do PC e os quadros durante o jogo.
 - `src/ui/panels`: o que cada painel oferece e faz (configurações, instalar, contas, arquivos, artes, informações).
@@ -116,62 +118,39 @@ As regras de organização e o vocabulário para quem vem de C# ou Java estão e
 - `INFINITY_STEAM`: usa outra pasta como se fosse a da Steam, para testar sem mexer na de verdade.
 - `INFINITY_LEGENDARY`: usa outro executável no lugar do Legendary.
 - `INFINITY_UPDATES`: pasta ou endereço de onde o app instalado busca versões novas, no lugar do repositório.
+- `INFINITY_CATALOG`: outro endereço ou arquivo no lugar do catálogo publicado.
 - `INFINITY_QUIET`: abre a janela atrás das outras, sem tomar o foco. A captura abaixo já liga.
 - `tools/captura.ps1`: abre em janela, manda teclas e salva capturas.
 
 ## Traduções
 
 O português está no código, dentro de `t!("…")`, e serve de chave. As traduções ficam em `assets/languages`, um arquivo
-por língua. `cargo test traducoes_estao_completas` diz o que falta e o que sobra.
+por língua. As dos emuladores e recompilações vêm no catálogo. `cargo test traducoes_estao_completas` diz o que falta e o que sobra.
 
 ## Somar um tema
 
 Acrescente um item em `THEMES`, em `src/ui/theme.rs`. A segunda cor do degradê é calculada a partir da principal, em
 `companion`.
 
-## Somar uma recompilação
+## Somar uma recompilação ou um emulador
 
-Cada jogo é um arquivo em `assets/recomps`, e o nome do arquivo é o identificador dele. A compilação junta e comprime
-todos em um só, de uns 3 KB, dentro do executável. Copie um dos arquivos e troque os dados, sem mexer no código. Sem
-`proof`, ele aparece como "Entra no jogo". Atualize `checked` com o dia em que conferiu.
+As fichas ficam no [infinity-deps](https://github.com/abimaelmiranda/infinity-deps), e o README dele explica cada campo.
+Com aquela pasta ao lado desta, este comando confere todas, junta em um `catalog.json` e renova a cópia que vai no app:
 
-`install` é a receita. Sem ela, só aparece a página do projeto:
-
-```json
-"install": {
-  "steps": [
-    { "do": "download", "package": "opengoal-windows" },
-    { "do": "run", "program": "extractor.exe", "args": ["{jogo}", "--extract", "--game", "jak1"] }
-  ],
-  "file": ["iso"],
-  "program": "gk.exe",
-  "args": "--game jak1 --portable"
-}
+```powershell
+cargo run --example catalogo -- ../infinity-deps
 ```
 
-| Passo | O que faz |
-| --- | --- |
-| `download` | baixa o .zip da última versão que tenha `package` no nome, confere e abre na pasta do jogo; `sha256` é para versões antigas, em que o GitHub não informa um, e `beta` aceita versões de teste |
-| `setup` | baixa o instalador .exe do projeto, abre e espera a pessoa terminar; `into` é a pasta que ele sugere, a partir da pasta pessoal |
-| `copy` | copia o arquivo que a pessoa escolheu para `to` |
-| `settings` | escreve os valores de `set` no `file` .json de ajustes do projeto, sem tocar nos outros |
-| `run` | roda um programa ou script `.ps1` que veio no pacote e espera; o que ele escreve fica em `instalacao.log` |
+O catálogo publicado chega a quem já tem o Infinity, sem uma versão nova do app. Se a ficha usa algo que só uma versão
+nova do app entende, ponha essa versão em `requires`: nas outras, o jogo aparece com "atualize o Infinity". Uma ficha que
+o app não consegue ler é ignorada, e a que veio dentro dele continua valendo.
 
-`file` são as extensões do arquivo que a pessoa escolhe, e `{jogo}` é o caminho dele. `program` e `args` abrem o jogo.
-Os caminhos partem da pasta do jogo e não saem dela. O trabalho mostrado na tela ("um toque", "pede a sua cópia do
-jogo", "abre o instalador do projeto") vem dos passos. `shares` aponta outro jogo que já vem no mesmo programa.
+Para ver no app antes de publicar, com "Procurar versões novas ao abrir" ligado:
 
-`folder` aceita uma pasta como cópia do jogo e lista os arquivos que ela precisa ter; uma lista vazia aceita qualquer
-uma. Quando `run` tem `problems`, o programa deve contar o que faz em linhas de JSON: `fraction`, de 0 a 1, move a
-barra, e cada `error` mostra o texto escrito ali. `again` são os argumentos de uma atualização, quando o projeto guarda
-a cópia e não precisa que ela seja escolhida de novo.
-
-`launcher` é o programa, na mesma pasta, que abre a janela de opções do projeto.
-
-`tuning` são os ajustes rápidos. `file` parte da pasta do jogo ou, com `base`, de `roaming` (`%APPDATA%`) ou `local`
-(`%LOCALAPPDATA%`). `format` é `ini` (também para TOML), `compact` (`chave=valor`), `words` (`chave valor`) ou `json`, em
-que `section` é o caminho até o objeto. `needs_file` espera o projeto criar o arquivo. Cada opção lista os valores do
-arquivo e como aparecem na tela, que precisam de tradução. Confira os nomes e o padrão no código do projeto.
+```powershell
+$env:INFINITY_CATALOG = "..\infinity-deps\catalog.json"
+cargo run
+```
 
 Para conferir se uma receita ainda acha o pacote. Com `todos`, confere o catálogo inteiro e gasta boa parte das 60
 consultas por hora que o GitHub aceita, as mesmas que o Infinity aberto usa:
@@ -190,7 +169,7 @@ cargo test --lib instala_de_verdade -- --ignored --nocapture
 
 ## Ajustes dos emuladores
 
-Os emuladores não contam quais opções têm, então a lista é nossa e fica em `assets/emulators/ajustes`, com a versão em
+Os emuladores não contam quais opções têm, então a lista é nossa e fica em `tuning`, na ficha de cada um, com a versão em
 que foi conferida. Este teste compara a lista com o código da versão mais nova de cada projeto e diz o que sumiu:
 
 ```powershell

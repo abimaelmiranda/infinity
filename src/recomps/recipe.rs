@@ -39,6 +39,9 @@ pub(super) enum Step {
         /// Aceita versões de teste, quando só elas trazem o .zip.
         #[serde(default)]
         beta: bool,
+        /// Arquivos de ajustes que vêm no pacote e uma atualização não pode trocar.
+        #[serde(default)]
+        keep: Vec<String>,
     },
     /// Baixa o instalador do projeto, que é um .exe, abre e espera a pessoa terminar.
     Setup {
@@ -143,8 +146,10 @@ impl Recipe {
             Step::Run { args, .. } => args.iter().any(|arg| arg.contains(CHOSEN)),
         });
         let inside = self.steps.iter().all(|step| match step {
-            Step::Download { package, sha256, .. } => {
-                !package.is_empty() && sha256.as_ref().is_none_or(|digest| digest.len() == 64)
+            Step::Download { package, sha256, keep, .. } => {
+                !package.is_empty()
+                    && keep.iter().all(|file| stays(file))
+                    && sha256.as_ref().is_none_or(|digest| digest.len() == 64)
             }
             Step::Setup { package, into } => !package.is_empty() && stays(into),
             Step::Copy { to } => stays(to),

@@ -4,7 +4,7 @@ use crate::ui::{
     panels::{
         Panel, Row,
         commands::{Command, Commands},
-        emulators::count,
+        emulators::{count, outdated},
         explorer::Purpose,
         question::Question,
         row,
@@ -107,7 +107,7 @@ impl Launcher {
             }
             (Command::Recomp(Task::Show, recomp), row(&recomp.game, detail))
         };
-        recomps::of(console).map(line).collect()
+        recomps::of(console).map(line).chain(recomps::waiting(console).map(outdated)).collect()
     }
 
     /// Mover o que já está instalado fica por conta do jogador; um download em andamento não pode mudar de lugar.

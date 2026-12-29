@@ -98,11 +98,13 @@ Portuguese, like the comments in the code.
 - `src/anticheat.rs`: recognizes an anti-cheat by the game's files.
 - `src/saves`: the list of where games save (`list.rs`), the search on disk (`locate.rs`) and the copies (`archive.rs`).
   `src/ui/panels/saves.rs` shows and restores them.
-- `src/emulators`: the emulators' catalog, installation, games and tweaks.
+- `src/catalog`: the catalogue of emulators and recompilations. One copy ships in the app (`assets/catalog.json`), and the
+  one published in [infinity-deps](https://github.com/abimaelmiranda/infinity-deps) is downloaded on opening. `read.rs`
+  reads it, `remote.rs` downloads it and `check.rs` checks it before publishing.
+- `src/emulators`: the emulators' installation, games and tweaks.
 - `src/tuning`: changes settings in another program's configuration file (INI, TOML or JSON), for emulators and
   recompilations.
-- `src/recomps`: the recompilation catalog, which `build.rs` puts together from the files in `assets/recomps`.
-  `recipe.rs` has the steps a recipe can take, and `install.rs` runs them.
+- `src/recomps`: the recompilations. `recipe.rs` has the steps a recipe can take, and `install.rs` runs them.
 - `src/package`: downloading, checking and opening a GitHub package, for emulators and recompilations.
 - `src/ui/monitor.rs`: brings together the PC's readings and the frames during the game.
 - `src/ui/panels`: what each panel offers and does (settings, installing, accounts, files, art, info).
@@ -122,64 +124,40 @@ Portuguese, like the comments in the code.
 - `INFINITY_STEAM`: uses another folder as if it were Steam's, to test without touching the real one.
 - `INFINITY_LEGENDARY`: uses another executable in place of Legendary.
 - `INFINITY_UPDATES`: the folder or address where the installed app looks for new versions, instead of the repository.
+- `INFINITY_CATALOG`: another address or file in place of the published catalogue.
 - `INFINITY_QUIET`: opens the window behind the others, without taking focus. The capture tool below already sets it.
 - `tools/captura.ps1`: opens in a window, sends keys and saves screenshots.
 
 ## Translations
 
 Portuguese is in the code, inside `t!("…")`, and serves as the key. Translations are in `assets/languages`, one file per
-language. `cargo test traducoes_estao_completas` says what is missing and what is left over.
+language. Those for emulators and recompilations come in the catalogue. `cargo test traducoes_estao_completas` says what is missing and what is left over.
 
 ## Adding a theme
 
 Add an item to `THEMES`, in `src/ui/theme.rs`. The gradient's second color is worked out from the main one, in
 `companion`.
 
-## Adding a recompilation
+## Adding a recompilation or an emulator
 
-Each game is a file in `assets/recomps`, and the file name is its identifier. The build joins and compresses them all
-into one, of about 3 KB, inside the executable. Copy one of the files and change the data, without touching the code.
-Without `proof`, it shows up as "Ingame". Update `checked` with the day you checked it.
+The entries live in [infinity-deps](https://github.com/abimaelmiranda/infinity-deps), whose README explains each field.
+With that folder next to this one, this command checks them all, joins them into a `catalog.json` and renews the copy that
+ships in the app:
 
-`install` is the recipe. Without it, only the project's page is offered:
-
-```json
-"install": {
-  "steps": [
-    { "do": "download", "package": "opengoal-windows" },
-    { "do": "run", "program": "extractor.exe", "args": ["{jogo}", "--extract", "--game", "jak1"] }
-  ],
-  "file": ["iso"],
-  "program": "gk.exe",
-  "args": "--game jak1 --portable"
-}
+```powershell
+cargo run --example catalogo -- ../infinity-deps
 ```
 
-| Step | What it does |
-| --- | --- |
-| `download` | downloads the .zip from the latest version with `package` in its name, checks it and opens it in the game's folder; `sha256` is for old versions, for which GitHub doesn't give one, and `beta` accepts test versions |
-| `setup` | downloads the project's .exe installer, opens it and waits for the person to finish; `into` is the folder it suggests, relative to the user folder |
-| `copy` | copies the file the person chose to `to` |
-| `settings` | writes the values in `set` to the project's .json `file`, leaving the others alone |
-| `run` | runs a program or `.ps1` script that came in the package and waits; what it writes goes to `instalacao.log` |
+The published catalogue reaches everyone who already has Infinity, without a new version of the app. If an entry uses
+something only a newer app understands, put that version in `requires`: in the others, the game shows "update Infinity".
+An entry the app can't read is ignored, and the one that shipped with it still applies.
 
-`file` lists the extensions of the file the person chooses, and `{jogo}` is its path. `program` and `args` open the
-game. Paths start from the game's folder and never leave it. The effort shown on screen ("one tap", "asks for your
-copy of the game", "opens the project installer") comes from the steps. `shares` points to another game that already comes in the
-same program.
+To see it in the app before publishing, with "Check for new versions on start" on:
 
-`folder` accepts a folder as the copy of the game and lists the files it must have; an empty list accepts any. When
-`run` has `problems`, the program is expected to report in lines of JSON: `fraction`, from 0 to 1, moves the bar, and
-each `error` shows the text written there. `again` has the arguments for an update, when the project keeps the copy and
-doesn't need it chosen again.
-
-`launcher` is the program, in the same folder, that opens the project's options window.
-
-`tuning` has the quick settings. `file` starts from the game's folder or, with `base`, from `roaming` (`%APPDATA%`) or
-`local` (`%LOCALAPPDATA%`). `format` is `ini` (also for TOML), `compact` (`key=value`), `words` (`key value`) or `json`,
-where `section` is the path to the object. `needs_file` waits for the project to create the file. Each option lists the
-values in the file and how they appear on screen, which need translations. Check the names and the default in the
-project's code.
+```powershell
+$env:INFINITY_CATALOG = "..\infinity-deps\catalog.json"
+cargo run
+```
 
 To check that a recipe still finds its package. With `todos`, it checks the whole catalogue and uses up much of the 60
 requests per hour GitHub accepts, the same ones a running Infinity uses:
@@ -198,7 +176,7 @@ cargo test --lib instala_de_verdade -- --ignored --nocapture
 
 ## Emulator tweaks
 
-Emulators don't say which options they have, so the list is ours and lives in `assets/emulators/ajustes`, with the
+Emulators don't say which options they have, so the list is ours and lives in `tuning`, in each one's entry, with the
 version it was checked against. This test compares the list with the code of each project's newest version and says what
 is gone:
 

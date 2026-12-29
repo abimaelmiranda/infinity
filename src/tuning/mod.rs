@@ -1,10 +1,10 @@
 //! Ajustes de outro programa sem abrir a janela dele: lê e troca valores no arquivo de configuração que ele usa.
 //!
-//! Não há como perguntar a um programa quais opções ele tem, então as listas são nossas e vêm de arquivos em `assets`.
+//! Não há como perguntar a um programa quais opções ele tem, então as listas são nossas e vêm do catálogo.
 mod ini;
 mod json;
 
-use crate::{language::translate, storage::write_atomic, system::process, t};
+use crate::{language::translate, package::archive::inside, storage::write_atomic, system::process, t};
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::{
@@ -208,10 +208,17 @@ impl Choice {
     }
 }
 
-#[cfg(test)]
 impl Tuning {
+    /// Os textos que a pessoa lê.
+    pub(crate) fn texts(&self) -> impl Iterator<Item = &String> {
+        self.options.iter().flat_map(Choice::texts)
+    }
+
     /// O que está errado na lista.
     pub(crate) fn problem(&self) -> Option<String> {
+        if inside(Path::new(""), &self.file.to_string_lossy()).is_none() {
+            return Some("o arquivo de ajustes sai da pasta".into());
+        }
         self.options.iter().find_map(|option| {
             let key = &option.key;
             let is_json = |value: &str| serde_json::from_str::<serde_json::Value>(value).is_ok();
@@ -227,10 +234,9 @@ impl Tuning {
     }
 }
 
-#[cfg(test)]
 impl Choice {
     /// Os textos que a pessoa lê.
-    pub(crate) fn texts(&self) -> impl Iterator<Item = &String> {
+    fn texts(&self) -> impl Iterator<Item = &String> {
         [&self.label, &self.about].into_iter().chain(self.choices.iter().map(|(_, text)| text))
     }
 }

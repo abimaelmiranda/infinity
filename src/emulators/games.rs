@@ -19,7 +19,7 @@ impl System {
     }
 
     fn walk(&self, dir: &Path, depth: usize, found: &mut Vec<Game>) {
-        if let Shape::Folder { program, info } = self.shape
+        if let Shape::Folder { program, info } = &self.games
             && dir.join(program).is_file()
         {
             // Atualizações vêm em uma pasta ao lado, com o mesmo formato.
@@ -36,7 +36,7 @@ impl System {
             // `is_dir` é falso para junções e links, o que evita ciclos.
             if kind.is_dir() && depth < MAX_DEPTH {
                 self.walk(&path, depth + 1, found);
-            } else if let Shape::Files(extensions) = self.shape
+            } else if let Shape::Files(extensions) = &self.games
                 && kind.is_file()
                 && path.extension().is_some_and(|own| extensions.iter().any(|known| own.eq_ignore_ascii_case(known)))
             {
@@ -52,7 +52,7 @@ impl System {
         let mut hasher = DefaultHasher::new();
         path.to_string_lossy().to_lowercase().hash(&mut hasher);
         let id = format!("rom:{}:{:016x}", self.id, hasher.finish());
-        let launch = Launch::Rom { system: self.id.into(), path };
+        let launch = Launch::Rom { system: self.id.clone(), path };
         Game { installed: true, install_dir, added: now(), ..Game::new(id, Source::Manual, title, launch) }
     }
 }

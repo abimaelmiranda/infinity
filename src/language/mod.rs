@@ -6,7 +6,7 @@ mod keys;
 
 pub use fill::fill;
 
-use crate::system;
+use crate::{catalog, system};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
@@ -97,6 +97,16 @@ impl Language {
         }
     }
 
+    /// No app ou, para o que veio do catálogo, junto com ele.
+    fn find(self, text: &str) -> Option<&'static str> {
+        let code = match self {
+            Language::Portuguese => return None,
+            Language::English => "en",
+            Language::Spanish => "es",
+        };
+        self.texts()?.get(text).copied().or_else(|| catalog::current().text(code, text))
+    }
+
     fn texts(self) -> Option<&'static Texts> {
         match self {
             Language::Portuguese => None,
@@ -108,12 +118,12 @@ impl Language {
 
 /// O texto no idioma em uso.
 pub fn translate(text: &'static str) -> &'static str {
-    Language::active().texts().and_then(|texts| texts.get(text)).copied().unwrap_or(text)
+    Language::active().find(text).unwrap_or(text)
 }
 
 /// Como `translate`, para um texto que não vive para sempre.
 pub fn translated(text: &str) -> String {
-    Language::active().texts().and_then(|texts| texts.get(text)).copied().unwrap_or(text).into()
+    Language::active().find(text).unwrap_or(text).into()
 }
 
 /// Texto que a pessoa lê: `t!("Jogar")` ou, com valores, `t!("Baixando {percent}%", percent)`. Um valor que não é uma

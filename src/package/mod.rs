@@ -13,6 +13,7 @@ use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use std::{
     fs::{self, File},
+    io,
     path::{Path, PathBuf},
     sync::atomic::{AtomicBool, Ordering},
 };
@@ -64,6 +65,8 @@ pub(crate) struct Place<'a> {
     pub dir: &'a Path,
     /// Acha o programa no pacote aberto e diz o caminho dele a partir dali.
     pub locate: &'a dyn Fn(&Path) -> Option<PathBuf>,
+    /// Arquivos com as escolhas da pessoa: uma atualização não os troca pelos do pacote.
+    pub keep: &'a [String],
 }
 
 impl Package {
@@ -121,6 +124,12 @@ impl Package {
             && File::options().write(true).open(place.dir.join(old.program)).is_err()
         {
             bail!(t!("feche o {name} antes de atualizar", name = place.name));
+        }
+        for file in place.keep.iter().filter(|file| place.dir.join(file).is_file()) {
+            match fs::remove_file(unpacked.join(file)) {
+                Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error.into()),
+                _ => {}
+            }
         }
         archive::move_over(&unpacked, place.dir)?;
         Ok(Some(Installed { version: self.version.clone(), program }))

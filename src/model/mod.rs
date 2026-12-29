@@ -250,7 +250,7 @@ impl Game {
     pub fn origin(&self) -> &'static str {
         match &self.launch {
             Launch::Rom { system, .. } => {
-                emulators::find(system).map_or(t!("Emulador"), |system| translate(system.name))
+                emulators::find(system).map_or(t!("Emulador"), |system| translate(&system.name))
             }
             _ => self.source.label(),
         }

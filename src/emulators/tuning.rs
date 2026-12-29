@@ -1,5 +1,5 @@
-//! O que dá para ajustar em cada emulador. As listas estão em `assets/emulators/ajustes`, com a versão em que foram
-//! conferidas; o teste `lista_bate_com_a_versao_nova` compara com o código que o projeto publicou por último.
+//! O que dá para ajustar em cada emulador. As listas vêm do catálogo, com a versão em que foram conferidas; o
+//! teste `lista_bate_com_a_versao_nova` compara com o código que o projeto publicou por último.
 use super::System;
 use crate::{
     t,
@@ -7,7 +7,7 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use serde::Deserialize;
-use std::{path::Path, sync::OnceLock};
+use std::path::Path;
 
 /// A lista de um emulador.
 #[derive(Deserialize)]
@@ -21,24 +21,22 @@ pub struct List {
     tuning: Tuning,
 }
 
-fn lists() -> &'static [(&'static str, List)] {
-    static LISTS: OnceLock<Vec<(&'static str, List)>> = OnceLock::new();
-    LISTS.get_or_init(|| {
-        [
-            ("ps2", include_str!("../../assets/emulators/ajustes/ps2.json")),
-            ("psp", include_str!("../../assets/emulators/ajustes/psp.json")),
-        ]
-        .map(|(id, text)| (id, serde_json::from_str(text).expect("a lista vai dentro do programa e os testes a leem")))
-        .into()
-    })
+impl List {
+    pub(super) fn problem(&self) -> Option<String> {
+        self.tuning.problem()
+    }
+
+    pub(super) fn texts(&self) -> impl Iterator<Item = &String> {
+        self.tuning.texts()
+    }
 }
 
 impl System {
-    pub fn tuning(&self) -> Option<&'static List> {
-        lists().iter().find(|(id, _)| *id == self.id).map(|(_, list)| list)
+    pub fn tuning(&self) -> Option<&List> {
+        self.tuning.as_ref()
     }
 
-    pub fn tuner(&self, root: &Path) -> Result<Tuner> {
+    pub fn tuner(&'static self, root: &Path) -> Result<Tuner> {
         let list = self.tuning().with_context(|| {
             t!("os ajustes do {emulator} ainda não estão disponíveis no Infinity", emulator = self.emulator)
         })?;
@@ -47,30 +45,17 @@ impl System {
 }
 
 #[cfg(test)]
-/// As listas de todos os emuladores.
-pub(crate) fn all() -> impl Iterator<Item = &'static Tuning> {
-    lists().iter().map(|(_, list)| &list.tuning)
-}
-
-#[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::{emulators::find, http};
 
-    #[test]
-    fn listas_bem_formadas() {
-        for (id, list) in lists() {
-            assert!(find(id).is_some());
-            assert_eq!(list.tuning.problem(), None, "{id}");
-        }
-    }
+    use crate::{emulators::all, http};
 
-    /// Falhou? O projeto renomeou ou tirou uma opção: acerte o JSON e a versão conferida.
+    /// Falhou? O projeto renomeou ou tirou uma opção: acerte a ficha e a versão conferida.
     #[test]
     #[ignore = "precisa de internet"]
     fn lista_bate_com_a_versao_nova() {
-        for (id, list) in lists() {
-            let version = find(id).unwrap().latest().unwrap().version;
+        for (system, list) in all().iter().filter_map(|system| Some((system, system.tuning()?))) {
+            let id = &system.id;
+            let version = system.latest().unwrap().version;
             let version = version.split(' ').next().unwrap();
             println!("{id}: conferida na {}, a mais nova é {version}", list.checked);
             let url = list.source.replace("{}", version);

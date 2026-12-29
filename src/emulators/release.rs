@@ -14,9 +14,9 @@ const DOLPHIN: &str = "https://dolphin-emu.org/update/latest/beta";
 
 impl System {
     pub(super) fn latest(&self) -> Result<Package> {
-        let found = match self.origin {
-            Origin::GitHub(repository, part, end) => {
-                github(repository, &Wanted { part, end, sha256: None, beta: false })?
+        let found = match &self.origin {
+            Origin::GitHub { repository, package, end } => {
+                github(repository, &Wanted { part: package, end, sha256: None, beta: false })?
             }
             Origin::Dolphin => dolphin(&http::get(DOLPHIN, &[], None)?.ok()?),
         };
@@ -40,7 +40,7 @@ fn dolphin(release: &serde_json::Value) -> Option<Package> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::emulators::SYSTEMS;
+    use crate::emulators::all;
     use serde_json::json;
 
     #[test]
@@ -54,7 +54,7 @@ mod tests {
     #[test]
     #[ignore = "precisa de internet"]
     fn todos_os_projetos_publicam_para_windows() {
-        for system in &SYSTEMS {
+        for system in all() {
             let package = system.latest().unwrap();
             println!("{}: {} · {}", system.emulator, package.version, package.file);
         }

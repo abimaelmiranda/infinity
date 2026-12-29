@@ -4,38 +4,67 @@
 //! se a pessoa quiser.
 mod language;
 
-use crate::{download::Download, http, model::Game, storage::Storage, t};
+use crate::{catalog, download::Download, http, model::Game, storage::Storage, t};
 use anyhow::{Context, Result, anyhow, bail};
 use fxtranslate::engine::Engine;
+use serde::Deserialize;
 use std::{
     fs::{self, File},
     path::{Path, PathBuf},
     sync::atomic::AtomicBool,
 };
 
-/// Uma cópia nossa, em um release só dela: o servidor do Firefox não foi feito para outros apps.
-const SERVER: &str = "https://github.com/abimaelmiranda/infinity/releases/download/tradutor-enpt-3.0";
-
-struct Part {
-    name: &'static str,
-    /// Do arquivo compactado, que tem o mesmo nome com `.zst` no fim.
-    sha256: &'static str,
+/// De onde vem o modelo: uma cópia nossa, porque o servidor do Firefox não foi feito para outros apps.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Pack {
+    server: String,
+    vocabulary: Part,
+    model: Part,
 }
 
-/// Do inglês para o português, versão 3.0.
-const VOCABULARY: Part =
-    Part { name: "vocab.enpt.spm", sha256: "5b2ef32ade5c06aa3503186dc8c73e0ff21374e097a071f04d73f8bb1ab0e052" };
-const MODEL: Part = Part {
-    name: "model.enpt.intgemm.alphas.bin",
-    sha256: "b6ae4dfe27a5fd5bfaaeb4d84c4297e69c83a329e7eb26ae6ceefafe5ab541c9",
-};
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Part {
+    name: String,
+    /// Do arquivo compactado, que tem o mesmo nome com `.zst` no fim.
+    sha256: String,
+}
+
+impl Pack {
+    fn parts(&self) -> [&Part; 2] {
+        [&self.vocabulary, &self.model]
+    }
+}
+
+impl catalog::Entry for Pack {
+    fn name(&self) -> &str {
+        &self.model.name
+    }
+
+    fn problem(&self) -> Option<String> {
+        let is_file = |name: &str| Path::new(name).file_name().is_some_and(|only| only == name) && !name.contains(':');
+        let is_right = |part: &Part| is_file(&part.name) && part.sha256.len() == 64;
+        let right = self.server.starts_with("https://") && self.parts().into_iter().all(is_right);
+        (!right).then(|| "o endereço, o nome ou o SHA-256 está errado".into())
+    }
+
+    fn texts(&self) -> Vec<&String> {
+        Vec::new()
+    }
+}
+
+/// O modelo que vale agora.
+fn pack() -> &'static Pack {
+    &catalog::current().translator
+}
 
 fn folder(storage: &Storage) -> PathBuf {
     storage.root.join("translator")
 }
 
 pub fn is_installed(storage: &Storage) -> bool {
-    [VOCABULARY, MODEL].iter().all(|part| folder(storage).join(part.name).is_file())
+    pack().parts().iter().all(|part| folder(storage).join(&part.name).is_file())
 }
 
 /// Baixa o que falta. `false` quando foi cancelado.
@@ -43,8 +72,8 @@ pub fn install(storage: &Storage, cancel: &AtomicBool, notify: &mut dyn FnMut(Do
     let folder = folder(storage);
     fs::create_dir_all(&folder)?;
     // O modelo é quase tudo: o andamento é o dele.
-    for part in [VOCABULARY, MODEL] {
-        if !folder.join(part.name).is_file() && !fetch(&part, &folder, cancel, notify)? {
+    for part in pack().parts() {
+        if !folder.join(&part.name).is_file() && !fetch(part, &folder, cancel, notify)? {
             return Ok(false);
         }
     }
@@ -54,12 +83,12 @@ pub fn install(storage: &Storage, cancel: &AtomicBool, notify: &mut dyn FnMut(Do
 fn fetch(part: &Part, folder: &Path, cancel: &AtomicBool, notify: &mut dyn FnMut(Download)) -> Result<bool> {
     let file = format!("{}.zst", part.name);
     let packed = folder.join(&file);
-    let result = http::download(&format!("{SERVER}/{file}"), &packed, cancel, notify).and_then(|digest| {
+    let result = http::download(&format!("{}/{file}", pack().server), &packed, cancel, notify).and_then(|digest| {
         let Some(digest) = digest else { return Ok(false) };
         if digest != part.sha256 {
             bail!(t!("o tradutor baixado não é o esperado"));
         }
-        unpack(&packed, &folder.join(part.name)).map(|()| true)
+        unpack(&packed, &folder.join(&part.name)).map(|()| true)
     });
     _ = fs::remove_file(&packed);
     result
@@ -88,8 +117,8 @@ pub struct Translator(Engine);
 impl Translator {
     pub fn open(storage: &Storage) -> Result<Self> {
         let folder = folder(storage);
-        let vocabulary = folder.join(VOCABULARY.name);
-        let engine = Engine::load(folder.join(MODEL.name), &vocabulary, &vocabulary);
+        let vocabulary = folder.join(&pack().vocabulary.name);
+        let engine = Engine::load(folder.join(&pack().model.name), &vocabulary, &vocabulary);
         engine.map(Self).map_err(|_| anyhow!(t!("o tradutor não abriu")))
     }
 
