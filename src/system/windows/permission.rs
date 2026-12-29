@@ -55,7 +55,7 @@ pub fn current_user() -> Result<String> {
     unsafe {
         let mut token: HANDLE = ptr::null_mut();
         if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == 0 {
-            bail!(t!("não consegui identificar sua conta: {problem}", problem = std::io::Error::last_os_error()));
+            bail!(t!("não foi possível identificar a sua conta: {problem}", problem = std::io::Error::last_os_error()));
         }
         // Alinhado para a estrutura que o Windows escreve no começo.
         let mut buffer = [0u64; 32];
@@ -65,7 +65,7 @@ pub fn current_user() -> Result<String> {
         CloseHandle(token);
         let mut text = ptr::null_mut();
         if ok == 0 || ConvertSidToStringSidW((*buffer.as_ptr().cast::<TOKEN_USER>()).User.Sid, &mut text) == 0 {
-            bail!(t!("não consegui identificar sua conta: {problem}", problem = std::io::Error::last_os_error()));
+            bail!(t!("não foi possível identificar a sua conta: {problem}", problem = std::io::Error::last_os_error()));
         }
         let length = (0..).take_while(|index| *text.add(*index) != 0).count();
         let user = String::from_utf16_lossy(std::slice::from_raw_parts(text, length));

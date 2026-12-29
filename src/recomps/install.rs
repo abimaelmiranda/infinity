@@ -69,7 +69,7 @@ impl Recomp {
         notify: &mut dyn FnMut(Download),
     ) -> Result<Outcome> {
         if !cfg!(windows) {
-            bail!(t!("por enquanto só sei instalar recompilações no Windows"));
+            bail!(t!("por enquanto, a instalação de recompilações só está disponível no Windows"));
         }
         let recipe = self.install.as_ref().context(t!("este projeto só se instala pela página dele"))?;
         if let Some(problem) = recipe.problem() {
@@ -121,7 +121,7 @@ impl Recomp {
                     }
                     fs::create_dir_all(&dir)?;
                     let setup = dir.join(SETUP);
-                    let program = dirs::home_dir().context(t!("não achei a sua pasta pessoal"))?.join(into);
+                    let program = dirs::home_dir().context(t!("a sua pasta pessoal não foi encontrada"))?.join(into);
                     let program = program.join(&recipe.program);
                     installed = Some(Installed { version: package.version.clone(), program });
                     package.fetch(&setup, cancel, notify)? && {
@@ -133,7 +133,7 @@ impl Recomp {
                     let target = dir.join(to);
                     fs::create_dir_all(target.parent().expect("dentro da pasta do projeto"))?;
                     fs::copy(chosen.context(t!("falta escolher o arquivo do jogo"))?, target)
-                        .context(t!("não consegui copiar o arquivo do jogo"))?;
+                        .context(t!("não foi possível copiar o arquivo do jogo"))?;
                     true
                 }
                 Step::Run { program, args } => {
@@ -153,7 +153,7 @@ impl Recomp {
         let installed = installed.context(t!("a receita não baixa nada"))?;
         let program = dir.join(&installed.program);
         if !program.is_file() {
-            bail!(t!("a instalação não terminou: não achei {path}", path = program.display()));
+            bail!(t!("a instalação não terminou: {path} não foi encontrado", path = program.display()));
         }
         installed.save(&dir)?;
         Ok(Outcome::Done)

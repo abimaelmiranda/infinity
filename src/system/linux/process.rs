@@ -102,7 +102,7 @@ pub fn hide_window(command: &mut Command) -> &mut Command {
 
 fn signal(pid: u32, signal: i32) -> Result<()> {
     if unsafe { libc::kill(pid as i32, signal) } != 0 {
-        bail!(t!("o Linux não deixou mexer no jogo: {problem}", problem = io::Error::last_os_error()));
+        bail!(t!("o Linux não permitiu controlar o jogo: {problem}", problem = io::Error::last_os_error()));
     }
     Ok(())
 }

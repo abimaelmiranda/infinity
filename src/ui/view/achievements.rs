@@ -41,7 +41,9 @@ impl Launcher {
         let status = match &self.achievements.problem {
             _ if total == 0 && self.achievements.loading => t!("Buscando no site da {site}…", site),
             Some(problem) => t!("Sem o progresso: {problem}.", problem),
-            None if self.achievements.board.is_none() => t!("Falta dizer que jogo do site é este ({site}).", site),
+            None if self.achievements.board.is_none() => {
+                t!("Escolha a qual jogo do site este corresponde ({site}).", site)
+            }
             None if total == 0 => t!("Este jogo não tem conquistas ({site}).", site),
             None => {
                 let share = percent(done as f32 * 100. / total as f32);
@@ -122,7 +124,7 @@ impl Launcher {
         };
         let (title, about) = match (veiled, item.about.is_empty()) {
             (true, _) => (t!("Conquista secreta").into(), t!("Confirme para ver o que é")),
-            (false, true) if item.secret => (item.title.clone(), t!("O jogo não conta como conseguir")),
+            (false, true) if item.secret => (item.title.clone(), t!("O jogo não informa como conseguir")),
             _ => (item.title.clone(), item.about.as_str()),
         };
         let state = match since {

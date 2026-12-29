@@ -29,7 +29,8 @@ pub fn dump(file: &Path, fault: Option<&Fault>) -> Result<bool> {
     os::crash::dump(file, fault.map(|fault| &fault.0))
 }
 
-/// Embrulha a falha para o contrato; é daqui porque o campo é privado.
+/// Embrulha a falha para o contrato; é daqui porque o campo é privado. No Linux ainda não há falha para embrulhar.
+#[cfg(windows)]
 pub(super) fn wrap(fault: os::crash::Fault) -> Fault {
     Fault(fault)
 }

@@ -116,7 +116,7 @@ fn keep(storage: &Storage, game: &Game, files: Vec<Found>) -> Result<Outcome> {
     fs::create_dir_all(&folder)?;
     // Nunca por cima de outra, mesmo com o relógio do PC atrasado.
     let at = last.map_or(0, |last| last.at + 1).max(now());
-    archive::write(&file(&folder, at), &files, print).context(t!("não consegui guardar a cópia do save"))?;
+    archive::write(&file(&folder, at), &files, print).context(t!("não foi possível guardar a cópia do save"))?;
     let mut room = ROOM;
     for (index, copy) in backups(storage, &game.id).iter().enumerate() {
         room = room.saturating_sub(copy.size);
@@ -149,7 +149,7 @@ fn work_folder(folder: &Path) -> Result<PathBuf> {
 fn put_back(storage: &Storage, game: &Game, files: Vec<archive::Extracted>) -> Result<()> {
     let roots = Roots::of(storage, game);
     let targets = files.iter().map(|file| roots.path(&file.name)).collect::<Option<Vec<_>>>();
-    let targets = targets.context(t!("não sei mais onde fica a pasta deste save: escolha-a de novo"))?;
+    let targets = targets.context(t!("a pasta deste save não foi encontrada: escolha-a de novo"))?;
     let patterns = patterns(storage, game)?.unwrap_or_default();
     let current = roots.find(&patterns)?;
     let mut safe: Vec<Found> = targets
@@ -161,13 +161,13 @@ fn put_back(storage: &Storage, game: &Game, files: Vec<archive::Extracted>) -> R
         current.iter().map(|found| found.path.clone()).filter(|path| !targets.contains(path)).collect();
     safe.extend(current);
     safe.sort_by(|a, b| a.path.cmp(&b.path));
-    keep(storage, game, safe).context(t!("não mexi em nada, porque não consegui guardar o save atual"))?;
+    keep(storage, game, safe).context(t!("nada foi alterado, porque não foi possível guardar o save atual"))?;
     // Um save feito depois da cópia não pode se misturar com ela; ele acabou de ser guardado.
     for path in extra {
-        fs::remove_file(&path).with_context(|| t!("não consegui trocar {path}", path = path.display()))?;
+        fs::remove_file(&path).with_context(|| t!("não foi possível substituir {path}", path = path.display()))?;
     }
     for (file, target) in files.iter().zip(&targets) {
-        let problem = || t!("não consegui trocar {path}", path = target.display());
+        let problem = || t!("não foi possível substituir {path}", path = target.display());
         fs::create_dir_all(target.parent().with_context(problem)?)?;
         fs::copy(&file.path, target).with_context(problem)?;
         // Alguns jogos usam a data para saber qual save é o mais novo.

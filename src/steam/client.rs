@@ -99,7 +99,7 @@ impl Store for Steam {
         if let Err(problem) = requested {
             match self.install_window(game).context(t!("este jogo não vem da Steam"))?.open() {
                 Ok(()) => bail!(t!(
-                    "{problem}. Abri a janela da Steam para você instalar por lá",
+                    "{problem}. Instale pela janela da Steam que foi aberta",
                     problem = format!("{problem:#}")
                 )),
                 Err(error) => bail!("{problem:#}; {error:#}"),
@@ -126,10 +126,9 @@ impl Store for Steam {
         let Err(problem) = remove(game) else { return Ok(Removal::Gone) };
         let appid = game.appid().context(t!("o jogo não tem um número da Steam"))?;
         match open_link(&format!("steam://uninstall/{appid}"), MISSING) {
-            Ok(()) => bail!(t!(
-                "{problem}. Abri a janela da Steam para você confirmar por lá",
-                problem = format!("{problem:#}")
-            )),
+            Ok(()) => {
+                bail!(t!("{problem}. Confirme na janela da Steam que foi aberta", problem = format!("{problem:#}")))
+            }
             Err(error) => bail!("{problem:#}; {error:#}"),
         }
     }

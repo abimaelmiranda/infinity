@@ -27,7 +27,7 @@ pub fn has_key(storage: &Storage) -> bool {
 pub fn save_key(storage: &Storage, key: &str) -> Result<()> {
     let key = key.trim();
     if key.is_empty() || !key.chars().all(|c| c.is_ascii_alphanumeric()) {
-        bail!(t!("isso não parece uma chave do SteamGridDB"));
+        bail!(t!("esta chave do SteamGridDB não é válida"));
     }
     body(http::get(&format!("{API}/games/steam/620"), &[], Some(key))?)?;
     storage.save_secret(SECRET, &key)

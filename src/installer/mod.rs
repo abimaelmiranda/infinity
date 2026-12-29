@@ -44,7 +44,7 @@ pub fn run(payload: &Payload, folder: &Path) -> Result<()> {
         bail!(t!("o Infinity está aberto; feche e tente de novo"));
     }
     let work = std::env::temp_dir().join(format!("infinity-instalador-{}", std::process::id()));
-    fs::create_dir_all(&work).with_context(|| t!("não consegui criar {path}", path = work.display()))?;
+    fs::create_dir_all(&work).with_context(|| t!("não foi possível criar {path}", path = work.display()))?;
     let result = unpack(payload, folder, &work);
     _ = fs::remove_dir_all(&work);
     result
@@ -55,7 +55,7 @@ fn unpack(payload: &Payload, folder: &Path, work: &Path) -> Result<()> {
     payload.extract(&setup)?;
     let mut command = Command::new(&setup);
     command.arg("--silent").arg("--installto").arg(folder).arg("--log").arg(&log);
-    let status = process::hide_window(&mut command).status().context(t!("não consegui abrir o pacote"))?;
+    let status = process::hide_window(&mut command).status().context(t!("não foi possível abrir o pacote"))?;
     if status.success() && install::is_installed(folder) {
         return Ok(());
     }

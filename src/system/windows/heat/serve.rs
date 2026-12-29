@@ -56,7 +56,7 @@ fn listen(name: &str) -> Result<File> {
         )
     };
     if pipe == INVALID_HANDLE_VALUE {
-        bail!(t!("não consegui criar o canal: {problem}", problem = std::io::Error::last_os_error()));
+        bail!(t!("não foi possível iniciar a medição: {problem}", problem = std::io::Error::last_os_error()));
     }
     let file = unsafe { File::from_raw_handle(pipe) };
     // A espera do Windows não tem prazo; esta tem.

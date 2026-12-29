@@ -55,7 +55,7 @@ pub fn fingerprint(files: &[Found]) -> Result<String> {
 }
 
 fn open(path: &Path) -> Result<File> {
-    File::open(path).with_context(|| t!("não consegui ler {path}", path = path.display()))
+    File::open(path).with_context(|| t!("não foi possível ler {path}", path = path.display()))
 }
 
 /// O arquivo só ganha o nome final depois de inteiro.
@@ -95,7 +95,7 @@ pub fn print_of(path: &Path) -> Result<String> {
 
 /// Abre tudo em `folder`. Os arquivos ganham números em vez de nomes: o destino é decidido e conferido depois.
 pub fn extract(path: &Path, folder: &Path) -> Result<Vec<Extracted>> {
-    let problem = t!("esta cópia do save está estragada");
+    let problem = t!("esta cópia do save está danificada");
     let mut zip = ZipArchive::new(open(path)?).context(problem)?;
     let entries = record(&mut zip).context(problem)?.files;
     if entries.is_empty() {

@@ -50,7 +50,7 @@ pub fn problem(error: &str, action: &str, s: Style) -> Div {
         .flex()
         .flex_col()
         .gap(s.px(10.))
-        .child(div().text_size(s.px(25.)).child(t!("Não deu certo: {error}.", error)))
+        .child(div().text_size(s.px(25.)).child(t!("Algo deu errado: {error}.", error)))
         .child(div().text_color(rgb(s.theme.muted)).child(action.to_string()))
 }
 
@@ -122,7 +122,7 @@ impl Launcher {
                 .child(field(title, s))
                 .child(div().text_size(s.px(19.)).text_color(rgb(s.theme.muted)).child(match matches.is_empty() {
                     _ if *searching => t!("Procurando…"),
-                    true => t!("Nada com esse nome. Digite de outro jeito:"),
+                    true => t!("Nenhum resultado. Tente outro nome:"),
                     false => t!("Digite para corrigir o nome e escolha o jogo:"),
                 }))
                 .child(self.row_list(panel, s, cx))
@@ -228,6 +228,7 @@ impl Launcher {
             | Panel::Emulators { selected }
             | Panel::Emulator { selected, .. }
             | Panel::Recomps { selected }
+            | Panel::RecompsOf { selected, .. }
             | Panel::Recomp { selected, .. }
             | Panel::Tuning { selected, .. }
             | Panel::Candidates { selected, .. }

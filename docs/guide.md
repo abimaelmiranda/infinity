@@ -184,8 +184,8 @@ know stays as it is. The emulator has to be closed, because it rewrites the file
 
 ## Recompilations
 
-Menu > Recompilations lists console games the community has rebuilt as PC programs, with no emulator. Each one shows
-what it needs from your copy of the game, which systems it works on and the official page. No game is distributed.
+Menu > Recompilations lists console games the community has rebuilt as PC programs, with no emulator,
+grouped by console. Each one shows what it needs from your copy of the game, which systems it works on and the official page. No game is distributed.
 
 **Install** downloads the latest version from the official project, checks the SHA-256 published by GitHub and puts the
 game in the library. It is kept in `Recomps`, in the PC's first `Games` or `Jogos` folder, or in another one you choose,
@@ -193,16 +193,20 @@ and updating keeps what the game wrote there. Most ask for your copy when first 
 installing. inFAMOUS opens the project's own installer, which downloads Microsoft tools and may ask Windows for
 permission; when it finishes, the game joins the library.
 
-There are two classes. **Can be finished** requires proof, which the screen opens: the project says so, a player
-reported it or there is a campaign speedrun made on the port itself. The rest stay **under review**, even when already
-playable.
+The ratings follow the idea of RPCS3's list. **Playable** requires proof that someone reached the end, which the screen
+opens: the project says so, a player reported it or there is a campaign record made on the port itself. **Ingame** is
+the rest: it runs, but the ending hasn't been confirmed yet.
 
 ## Home button
 
 With a game opened by Infinity, the controller's Home button opens a panel on top of it: resume, volume, library, close,
 time played, clock, battery and downloads. With no game, it brings the library to the front. The panel is an ordinary
-window that injects nothing into the game; in exclusive full screen the game may minimize. Pausing the game while the
-panel is open is a per-game choice and isn't suited to online games.
+window that injects nothing into the game; in exclusive full screen the game may minimize. The panel opens on
+the game's monitor.
+
+Some games read the controller even when they aren't in front, and only stop reacting along with the panel when paused.
+That is why games that didn't come from a store, emulated or not, pause by themselves when no anti-cheat is found. Store
+games only pause if you ask. The choice is in the panel itself, is per game and isn't suited to online games.
 
 Settings > Controller can take the button away from Steam and the Game Bar, and give it back. No administrator rights
 needed.

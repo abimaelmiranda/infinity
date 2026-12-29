@@ -70,21 +70,19 @@ impl Launcher {
         let title = self.library.get(id).map(|game| game.title.clone()).unwrap_or_default();
         let text = match result {
             Ok(Outcome::Saved) => t!("Save de {title} guardado", title),
-            Ok(Outcome::Unknown) if asked => {
-                t!("Não sei onde este jogo salva. Escolha a pasta em Pasta do save").into()
-            }
+            Ok(Outcome::Unknown) if asked => t!("A pasta do save não foi encontrada. Escolha em Pasta do save").into(),
             Ok(Outcome::Unknown) => {
                 // Um lembrete por sessão basta.
                 if self.unknown_saves.iter().any(|known| known == id) {
                     return;
                 }
                 self.unknown_saves.push(id.into());
-                t!("Não sei onde {title} salva. Escolha a pasta em Opções > Saves", title)
+                t!("A pasta do save de {title} não foi encontrada. Escolha em Opções > Saves", title)
             }
             Ok(Outcome::Same) if asked => t!("Nada mudou desde a última cópia").into(),
             Ok(Outcome::Empty) if asked => t!("Ainda não há save na pasta deste jogo").into(),
             Ok(Outcome::Same | Outcome::Empty) => return,
-            Err(problem) => t!("Não guardei o save de {title}: {problem}", title, problem),
+            Err(problem) => t!("Não foi possível guardar o save de {title}: {problem}", title, problem),
         };
         self.notify_user(text);
     }
@@ -123,7 +121,7 @@ impl Launcher {
         self.refresh_saves(id);
         self.notify_user(match result {
             Ok(()) => t!("Save trocado. O que estava no lugar também foi guardado").into(),
-            Err(problem) => t!("Não voltei o save: {problem}", problem),
+            Err(problem) => t!("Não foi possível restaurar o save: {problem}", problem),
         });
     }
 

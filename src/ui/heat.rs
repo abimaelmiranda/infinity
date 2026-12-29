@@ -49,7 +49,7 @@ impl Launcher {
             Heat { busy: true, .. } => {}
             Heat { installed: true, .. } => self.ask(Question::RemoveHeat(false), ""),
             Heat { supported: true, .. } => self.ask(Question::AddHeat, ""),
-            _ => self.notify_user(t!("Por enquanto, só sei medir processadores Ryzen")),
+            _ => self.notify_user(t!("Por enquanto, disponível só para processadores Ryzen")),
         }
     }
 
@@ -99,7 +99,7 @@ impl Launcher {
         }
         self.notify_user(match result {
             Ok(done) => done.into(),
-            Err(problem) => t!("Não deu certo: {problem}", problem),
+            Err(problem) => t!("Algo deu errado: {problem}", problem),
         });
     }
 }

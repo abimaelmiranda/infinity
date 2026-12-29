@@ -82,7 +82,7 @@ Portuguese, like the comments in the code.
   ones, in `src/system/windows/playstation`; `navigator.rs` joins the two and ignores the same press seen twice.
 - `src/system/heat.rs` and `src/bin/infinity-sensores.rs`: the CPU temperature and the helper that reads it. The module
   it loads into the driver is in `assets/pawnio`.
-- `src/home.rs`: who answers the Home button. `src/ui/overlay.rs` is the panel it opens.
+- `src/home.rs`: who answers the Home button. `src/ui/overlay` is the panel it opens.
 - `src/achievements.rs`: what achievements have in common. `src/steam/achievements.rs` and `src/retro.rs` fetch the list
   and the progress from Steam and RetroAchievements.
 - `src/language`: the interface language, the `t!` and `later!` macros and the translation test.
@@ -137,7 +137,7 @@ Add an item to `THEMES`, in `src/ui/theme.rs`. The gradient's second color is wo
 
 Each game is a file in `assets/recomps`, and the file name is its identifier. The build joins and compresses them all
 into one, of about 3 KB, inside the executable. Copy one of the files and change the data, without touching the code.
-Without `proof`, it goes in as under review. Update `checked` with the day you checked it.
+Without `proof`, it shows up as "Ingame". Update `checked` with the day you checked it.
 
 `install` is the recipe. Without it, only the project's page is offered:
 

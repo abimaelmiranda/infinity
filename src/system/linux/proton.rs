@@ -24,7 +24,7 @@ pub fn prefix(id: &str, data: &Path) -> PathBuf {
 
 pub fn prepare(command: &mut Command, id: &str, data: &Path) -> Result<()> {
     let prefix = prefix(id, data);
-    fs::create_dir_all(&prefix).with_context(|| t!("não consegui criar {path}", path = prefix.display()))?;
+    fs::create_dir_all(&prefix).with_context(|| t!("não foi possível criar {path}", path = prefix.display()))?;
     command
         .env("WINEPREFIX", prefix)
         .env("GAMEID", "umu-default")

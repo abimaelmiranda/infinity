@@ -25,6 +25,7 @@ impl Launcher {
             Panel::Emulators { .. } => (self.emulators_commands(), None),
             Panel::Emulator { system, .. } => (self.emulator_commands(system), None),
             Panel::Recomps { .. } => (self.recomps_commands(), None),
+            Panel::RecompsOf { console, .. } => (self.console_commands(console), None),
             Panel::Recomp { recomp, .. } => (self.recomp_commands(recomp), None),
             Panel::Page { id, .. } => (self.page_commands(id), Some(id.clone())),
             Panel::Setup { step, .. } => (self.setup_commands(*step), None),
@@ -235,6 +236,7 @@ impl Launcher {
                 | Panel::Emulators { .. }
                 | Panel::Emulator { .. }
                 | Panel::Recomps { .. }
+                | Panel::RecompsOf { .. }
                 | Panel::Recomp { .. }
                 | Panel::Page { .. }
                 | Panel::Setup { .. }

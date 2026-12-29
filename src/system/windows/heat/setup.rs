@@ -25,7 +25,7 @@ pub fn folder() -> Result<PathBuf> {
     unsafe {
         let mut text = ptr::null_mut();
         if SHGetKnownFolderPath(&FOLDERID_ProgramFiles, 0, ptr::null_mut(), &mut text) != 0 {
-            bail!(t!("não achei a pasta de programas"));
+            bail!(t!("a pasta de programas não foi encontrada"));
         }
         let length = (0..).take_while(|index| *text.add(*index) != 0).count();
         let path = PathBuf::from(OsString::from_wide(std::slice::from_raw_parts(text, length)));

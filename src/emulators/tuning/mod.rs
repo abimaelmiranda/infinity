@@ -67,9 +67,9 @@ impl System {
     }
 
     pub fn tuner(&self, root: &Path) -> Result<Tuner> {
-        let tuning = self
-            .tuning()
-            .with_context(|| t!("o {emulator} ainda não tem ajustes por aqui", emulator = self.emulator))?;
+        let tuning = self.tuning().with_context(|| {
+            t!("os ajustes do {emulator} ainda não estão disponíveis no Infinity", emulator = self.emulator)
+        })?;
         let path = self.dir(root).join(&tuning.file);
         Ok(Tuner { tuning, program: self.program(root)?, text: read(&path)?, path })
     }
@@ -79,7 +79,7 @@ impl System {
 fn read(path: &Path) -> Result<String> {
     match fs::read_to_string(path) {
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(String::new()),
-        result => result.with_context(|| t!("não consegui ler {path}", path = path.display())),
+        result => result.with_context(|| t!("não foi possível ler {path}", path = path.display())),
     }
 }
 

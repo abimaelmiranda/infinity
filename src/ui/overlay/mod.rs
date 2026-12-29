@@ -1,8 +1,10 @@
 //! O painel que o botão Home abre por cima do jogo. É uma janela nossa: nada entra no processo do jogo.
-use crate::ui::{Launcher, closing::Closing, input::action_of};
+mod screen;
+
+use crate::ui::{Launcher, closing::Closing};
 use gpui::{
-    AnyWindowHandle, Bounds, Context, DisplayId, Entity, FocusHandle, KeyDownEvent, Render, Subscription, WeakEntity,
-    Window, WindowBackgroundAppearance, WindowBounds, WindowHandle, WindowKind, WindowOptions, div, prelude::*,
+    AnyWindowHandle, Bounds, Context, DisplayId, Render, Window, WindowBackgroundAppearance, WindowBounds,
+    WindowHandle, WindowKind, WindowOptions, prelude::*,
 };
 use infinity::{
     gamepad::Action,
@@ -15,6 +17,7 @@ use infinity::{
     },
     t,
 };
+use screen::{Screen, insist_on_focus};
 use std::time::Duration;
 
 /// O jogo só para depois que o Windows terminou de trocar a janela da frente.
@@ -47,53 +50,6 @@ pub struct Overlay {
     pub frozen: Option<Frozen>,
 }
 
-/// Raiz da janela do painel. O estado fica no `Launcher`; aqui só se desenha e se ouve o teclado.
-pub struct Screen {
-    launcher: WeakEntity<Launcher>,
-    epoch: u64,
-    focus: FocusHandle,
-    _subscriptions: [Subscription; 3],
-}
-
-impl Screen {
-    fn new(launcher: Entity<Launcher>, epoch: u64, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let focus = cx.focus_handle();
-        focus.focus(window, cx);
-        let subscriptions = [
-            cx.observe(&launcher, |_, _, cx| cx.notify()),
-            cx.observe_window_activation(window, |screen, window, cx| {
-                let (active, epoch) = (window.is_window_active(), screen.epoch);
-                _ = screen.launcher.update(cx, |launcher, cx| launcher.overlay_activated(epoch, active, cx));
-            }),
-            // Sem a janela principal não há estado para mostrar.
-            cx.observe_release_in(&launcher, window, |_, _, window, _| window.remove_window()),
-        ];
-        // Alt+F4 fecha o painel, não o jogo nem o app.
-        let owner = launcher.downgrade();
-        window.on_window_should_close(cx, move |_, cx| {
-            _ = owner.update(cx, |launcher, cx| launcher.resume_game(cx));
-            false
-        });
-        Self { launcher: launcher.downgrade(), epoch, focus, _subscriptions: subscriptions }
-    }
-
-    fn key(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
-        let Some(action) = action_of(&event.keystroke.key) else { return };
-        cx.stop_propagation();
-        _ = self.launcher.update(cx, |launcher, cx| {
-            launcher.pad = None;
-            launcher.overlay_action(action, cx);
-        });
-    }
-}
-
-impl Render for Screen {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let content = self.launcher.update(cx, |launcher, cx| launcher.overlay_view(window, cx)).ok().flatten();
-        div().size_full().track_focus(&self.focus).on_key_down(cx.listener(Self::key)).children(content)
-    }
-}
-
 impl Launcher {
     /// O que o Home faz depende do que está na frente.
     pub fn home_pressed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -120,12 +76,13 @@ impl Launcher {
         // Os cartões do painel mostram o mesmo.
         self.hide_counter(cx);
         let Some(running) = &self.running else { return };
+        let game = GameWindow::find(&running.pids);
         self.epoch += 1;
         let epoch = self.epoch;
         self.overlay = Some(Overlay {
             epoch,
             screen: None,
-            game: GameWindow::find(&running.pids),
+            game,
             selected: 0,
             closing: Closing::since(running.asked_to_close),
             volume: volume::get(),
@@ -133,7 +90,8 @@ impl Launcher {
             frozen: None,
         });
         self.cue(Cue::Open);
-        let monitor = desktop::front_monitor().map(DisplayId::new);
+        // O do jogo, que pode não ser o da janela na frente.
+        let monitor = game.and_then(GameWindow::monitor).or_else(desktop::front_monitor).map(DisplayId::new);
         let display = cx.displays().into_iter().find(|display| Some(display.id()) == monitor);
         let bounds = display.map_or_else(|| Bounds::maximized(None, cx), |display| display.bounds());
         let launcher = cx.entity();
@@ -164,6 +122,7 @@ impl Launcher {
             if let Some(handle) = handle {
                 desktop::fill_monitor(handle);
             }
+            let screen = opened.as_ref().ok().copied();
             _ = this.update(cx, |launcher, cx| match opened {
                 Ok(screen) => match launcher.overlay.as_mut().filter(|overlay| overlay.epoch == epoch) {
                     Some(overlay) => overlay.screen = Some(screen),
@@ -173,11 +132,14 @@ impl Launcher {
                 Err(error) => {
                     launcher.overlay = None;
                     launcher.notify_user(t!(
-                        "Não consegui abrir o painel do jogo: {problem}",
+                        "Não foi possível abrir o painel do jogo: {problem}",
                         problem = format!("{error:#}")
                     ));
                 }
             });
+            if let (Some(screen), Some(handle)) = (screen, handle) {
+                insist_on_focus(screen, handle, cx).await;
+            }
         })
         .detach();
     }
@@ -210,9 +172,12 @@ impl Launcher {
         .detach();
     }
 
-    /// Se o jogo aberto deve parar enquanto o painel está na tela.
+    /// Se o jogo aberto deve parar enquanto o painel está na tela. Um jogo pode ler o controle mesmo sem estar na frente,
+    /// e só parado ele deixa de responder junto com o painel.
     pub fn freezes(&self) -> bool {
-        self.running.as_ref().and_then(|running| self.library.get(&running.id)).is_some_and(|game| game.freeze)
+        let Some(running) = &self.running else { return false };
+        let game = self.library.get(&running.id);
+        game.is_some_and(|game| game.freeze || running.pausable && !game.keep_running)
     }
 
     fn freeze(&mut self) {
@@ -286,7 +251,7 @@ impl Launcher {
                 let freeze = !self.freezes();
                 let id = self.running.as_ref().map(|running| running.id.clone()).unwrap_or_default();
                 if let Some(game) = self.library.get_mut(&id) {
-                    game.freeze = freeze;
+                    (game.freeze, game.keep_running) = (freeze, !freeze);
                     self.dirty = true;
                 }
                 if freeze {

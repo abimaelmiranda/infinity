@@ -19,7 +19,7 @@ pub fn enabled(exe: &Path, flag: &str) -> bool {
 }
 
 pub fn set(exe: &Path, flag: &str, on: bool) -> Result<()> {
-    let file = file().context(t!("não achei a pasta de configurações"))?;
+    let file = file().context(t!("a pasta de configurações não foi encontrada"))?;
     if on {
         fs::create_dir_all(file.parent().context(t!("pasta de configurações inválida"))?)?;
         return Ok(fs::write(file, entry(exe, flag))?);

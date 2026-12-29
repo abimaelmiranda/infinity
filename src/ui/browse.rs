@@ -167,9 +167,9 @@ impl Launcher {
             game.favorite = !game.favorite;
             let title = game.title.as_str();
             let text = if game.favorite {
-                t!("{title} entrou nos favoritos", title)
+                t!("{title} foi adicionado aos favoritos", title)
             } else {
-                t!("{title} saiu dos favoritos", title)
+                t!("{title} foi removido dos favoritos", title)
             };
             self.notify_user(text);
         }

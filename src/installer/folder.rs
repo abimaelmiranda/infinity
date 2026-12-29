@@ -72,7 +72,7 @@ pub(super) fn check(folder: &Path) -> Result<()> {
     ensure!(free >= NEEDED, t!("não há espaço nesse disco; o Infinity precisa de 500 MB livres"));
     if !folder.exists() {
         // Só para saber se pode: quem cria de verdade é o Velopack.
-        fs::create_dir(folder).with_context(|| t!("não posso gravar em {path}", path = parent.display()))?;
+        fs::create_dir(folder).with_context(|| t!("sem permissão para gravar em {path}", path = parent.display()))?;
         _ = fs::remove_dir(folder);
     }
     Ok(())

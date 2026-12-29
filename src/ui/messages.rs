@@ -63,6 +63,8 @@ pub enum Msg {
     /// Jogos com o nome escrito ao adicionar um executável.
     Suggestions(String, Result<Vec<media::Suggestion>, String>),
     Details(String, Box<Game>),
+    /// O jogo desta abertura é de fora das lojas e sem anti-cheat: pode parar com o painel aberto.
+    Pausable(u64),
     Notice(String),
     Disk(watch::Change),
     /// Espaço que a loja pede para o jogo.
@@ -120,6 +122,11 @@ impl Launcher {
             Msg::FpsAllowed(result) => self.fps_allowed(result),
             Msg::Heat(result) => self.heat_changed(result),
             Msg::Home => self.home_pressed(window, cx),
+            Msg::Pausable(epoch) => {
+                if let Some(running) = self.running.as_mut().filter(|running| running.epoch == epoch) {
+                    running.pausable = true;
+                }
+            }
             Msg::Rivals(found, result) => self.rivals_found(found, result),
             Msg::Pad(action, model) if self.overlay.is_some() => {
                 self.pad = Some(model);
@@ -199,7 +206,7 @@ impl Launcher {
                 if self.running.as_ref().is_some_and(|running| running.epoch == epoch) {
                     self.running = None;
                 }
-                self.notify_user(t!("Não abriu: {error}", error));
+                self.notify_user(t!("Não foi possível abrir: {error}", error));
             }
             Msg::SteamCode(epoch, url) => self.steam_code(epoch, &url),
             Msg::SteamLogin(epoch, result) => self.steam_logged(epoch, result),

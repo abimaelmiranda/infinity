@@ -30,7 +30,7 @@ impl Launcher {
         found.truncate(200);
         self.toast = None;
         if found.is_empty() {
-            return self.notify_user(t!("Não achei nenhum jogo novo"));
+            return self.notify_user(t!("Nenhum jogo novo encontrado"));
         }
         self.panels.replace(Panel::Candidates { found, selected: 0 });
     }
@@ -131,11 +131,13 @@ impl Launcher {
             self.background(move |_, tx| {
                 _ = tx.send_blocking(match steam::catalog::borrow_details(&mut details, appid) {
                     Ok(()) => Msg::Details(details.id.clone(), Box::new(details)),
-                    Err(error) => Msg::Notice(t!("Não baixei a capa: {problem}", problem = format!("{error:#}"))),
+                    Err(error) => {
+                        Msg::Notice(t!("Não foi possível baixar a capa: {problem}", problem = format!("{error:#}")))
+                    }
                 });
             });
         }
-        self.notify_user(t!("{title} entrou na biblioteca", title = game.title));
+        self.notify_user(t!("{title} foi adicionado à biblioteca", title = game.title));
         self.library.games.push(game);
         self.dirty = true;
         if appid.is_none() {

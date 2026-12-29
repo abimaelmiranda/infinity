@@ -4,6 +4,7 @@ use crate::ui::{
     panels::{
         Panel, Row,
         commands::{Command, Commands},
+        emulators::count,
         explorer::Purpose,
         row,
     },
@@ -17,7 +18,7 @@ use infinity::{
     recomps::{self, Recomp},
     system, t, web,
 };
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// O que se faz com um projeto.
 #[derive(Clone, Copy, PartialEq)]
@@ -32,14 +33,28 @@ pub enum Task {
 }
 
 pub fn recomps_text() -> (String, String) {
-    let text =
-        t!("Jogos refeitos pela comunidade: rodam sem emulador e usam a sua própria cópia. Só diz \"dá para zerar\" \
-                quando há prova de que alguém foi até o fim.");
+    let text = t!("Jogos refeitos pela comunidade: rodam sem emulador e usam a sua própria cópia.");
     (t!("Recompilações").into(), text.into())
 }
 
+pub fn console_text(console: &str) -> (String, String) {
+    let text =
+        t!("Jogável: há prova de que alguém foi até o fim. Entra no jogo: roda, mas o final ainda não foi confirmado.");
+    (t!("Recompilações · {console}", console), text.into())
+}
+
+/// Quantos jogos o console tem e quantos já estão no PC.
+fn console_detail(console: &str, root: &Path) -> String {
+    let games = count(recomps::of(console).count());
+    match recomps::of(console).filter(|recomp| recomp.installed(root).is_some()).count() {
+        0 => games,
+        1 => games + t!(" · 1 instalado"),
+        installed => games + &t!(" · {installed} instalados", installed),
+    }
+}
+
 fn state(recomp: &Recomp) -> &'static str {
-    if recomp.is_completable() { t!("dá para zerar") } else { t!("em avaliação") }
+    if recomp.is_completable() { t!("Jogável") } else { t!("Entra no jogo") }
 }
 
 /// De 2026-12-28 para 28/12/2026 ou, em inglês, 12/28/2026.
@@ -62,10 +77,22 @@ impl Launcher {
         recomps::root(&self.settings, &self.storage)
     }
 
+    /// Um console por linha e a pasta de todos no fim.
     pub(super) fn recomps_commands(&self) -> Commands {
         let root = self.recomps_root();
+        let line = |console: &'static str| {
+            let downloading = recomps::of(console).find_map(|recomp| self.install_status(&transfer(recomp)));
+            let detail = downloading.map_or_else(|| console_detail(console, &root), |(status, _)| status);
+            (Command::RecompsOf(console), row(console, detail))
+        };
+        let folder = row(t!("Pasta"), middle(&root.display().to_string(), 34));
+        recomps::consoles().into_iter().map(line).chain([(Command::RecompsFolder, folder)]).collect()
+    }
+
+    pub(super) fn console_commands(&self, console: &'static str) -> Commands {
+        let root = self.recomps_root();
         let line = |recomp: &'static Recomp| {
-            let mut detail = format!("{} · {}", recomp.console, state(recomp));
+            let mut detail = state(recomp).to_string();
             if let Some((status, _)) = self.install_status(&transfer(recomp)) {
                 detail = status;
             } else if recomp.installed(&root).is_some() {
@@ -73,8 +100,7 @@ impl Launcher {
             }
             (Command::Recomp(Task::Show, recomp), row(&recomp.game, detail))
         };
-        let folder = row(t!("Pasta"), middle(&root.display().to_string(), 34));
-        recomps::all().iter().map(line).chain([(Command::RecompsFolder, folder)]).collect()
+        recomps::of(console).map(line).collect()
     }
 
     /// Mover o que já está instalado fica por conta do jogador; um download em andamento não pode mudar de lugar.
@@ -187,7 +213,7 @@ impl Launcher {
             }
             Ok(Outcome::Done) => t!("{name} está pronto", name),
             Ok(Outcome::Current) => t!("{name} já está na versão mais nova", name),
-            Ok(Outcome::Cancelled) => t!("Cancelei a instalação de {name}", name),
+            Ok(Outcome::Cancelled) => t!("Instalação de {name} cancelada", name),
             Err(problem) => format!("{name}: {problem}"),
         };
         self.notify_user(text);

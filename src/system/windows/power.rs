@@ -27,7 +27,7 @@ pub fn apply(power: Power) -> Result<()> {
 
 fn sleep(hibernate: bool) -> Result<()> {
     if !unsafe { SetSuspendState(hibernate, false, false) } {
-        bail!(t!("o Windows não deixou o PC descansar: {problem}", problem = std::io::Error::last_os_error()));
+        bail!(t!("o Windows não conseguiu suspender o PC: {problem}", problem = std::io::Error::last_os_error()));
     }
     Ok(())
 }

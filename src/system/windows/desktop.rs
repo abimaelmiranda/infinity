@@ -66,6 +66,10 @@ impl Window {
         }
     }
 
+    pub fn monitor(self) -> Option<u64> {
+        Some(unsafe { MonitorFromWindow(self.raw(), MONITOR_DEFAULTTOPRIMARY) as u64 })
+    }
+
     pub fn exists(self) -> bool {
         unsafe { IsWindow(self.raw()) != 0 }
     }
@@ -96,7 +100,7 @@ pub fn visible() -> Vec<Window> {
 }
 
 pub fn front_monitor() -> Option<u64> {
-    Some(unsafe { MonitorFromWindow(GetForegroundWindow(), MONITOR_DEFAULTTOPRIMARY) as u64 })
+    front()?.monitor()
 }
 
 pub fn has_focus(window: Handle) -> bool {

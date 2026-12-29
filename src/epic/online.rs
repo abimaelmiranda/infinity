@@ -132,7 +132,7 @@ pub fn library(storage: &Storage) -> Result<Option<Vec<Game>>> {
         }
         let page = http::get(LIBRARY, &query, bearer)?;
         if page.status == 401 {
-            bail!(t!("a sessão não vale mais: conecte a conta de novo"));
+            bail!(t!("a sessão expirou: conecte a conta de novo"));
         }
         let page = page.ok()?;
         identities.extend(assets(&page));

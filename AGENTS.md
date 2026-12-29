@@ -30,6 +30,8 @@ pastas está em [docs/development.pt-BR.md](docs/development.pt-BR.md).
 - Todo texto que a pessoa lê passa por `t!("…")`, com os valores por nome: `t!("Baixando {percent}%", percent)`. Em uma
   constante, marque com `later!("…")` e mostre com `translate`. O português é a chave; inglês e espanhol ficam em
   `assets/languages`, e um teste diz o que falta. Texto só para log fica fora.
+- O app não fala "eu". Ele diz o que aconteceu e, quando dá, o que fazer: "A pasta do save não foi encontrada. Escolha em
+  Opções > Saves", e não "Não sei onde o jogo salva". Frases curtas, sem gíria e sem termo técnico.
 - Nada que bloqueie roda na thread da interface: use `Launcher::background` e responda com um `Msg`.
 - Diálogos e telas são nossos, nunca componentes do Windows.
 - Texto digitado passa por `Launcher::typed`; assim o teclado virtual já funciona no campo novo.

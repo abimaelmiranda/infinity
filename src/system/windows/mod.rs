@@ -120,7 +120,7 @@ fn system_tool(name: &str) -> Result<PathBuf> {
     let mut buffer = [0; 260];
     let length = unsafe { GetSystemDirectoryW(buffer.as_mut_ptr(), buffer.len() as u32) } as usize;
     if length == 0 || length >= buffer.len() {
-        bail!(t!("não achei a pasta do Windows"));
+        bail!(t!("a pasta do Windows não foi encontrada"));
     }
     Ok(PathBuf::from(OsString::from_wide(&buffer[..length])).join(name))
 }

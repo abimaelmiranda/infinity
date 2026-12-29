@@ -1,9 +1,9 @@
 {
   "game": "Mario Kart 64",
-  "console": "N64",
+  "console": "Nintendo 64",
   "project": "SpaghettiKart",
   "page": "https://github.com/HarbourMasters/SpaghettiKart",
-  "note": "As corridas rodam bem, mas não achei quem tenha registrado todas as copas.",
+  "note": "As corridas rodam bem, mas não há registro de alguém que tenha terminado todas as copas.",
   "needs": "o jogo em arquivo, na versão americana",
   "systems": ["windows", "linux"],
   "install": {

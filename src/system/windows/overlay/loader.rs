@@ -51,12 +51,12 @@ impl Target {
             | PROCESS_VM_WRITE;
         let process = unsafe { OpenProcess(ACCESS, 0, pid) };
         if process.is_null() {
-            bail!(t!("o Windows não deixou entrar no jogo, que pode estar como administrador ou protegido"));
+            bail!(t!("o Windows não permitiu o acesso ao jogo, que pode estar protegido ou aberto como administrador"));
         }
         let process = Owned(process);
         let (mut kind, mut native) = (IMAGE_FILE_MACHINE_UNKNOWN, IMAGE_FILE_MACHINE_UNKNOWN);
         if unsafe { IsWow64Process2(process.0, &mut kind, &mut native) } == 0 {
-            bail!(t!("o Windows não disse como é o jogo: {problem}", problem = Error::last_os_error()));
+            bail!(t!("o Windows não informou os dados do jogo: {problem}", problem = Error::last_os_error()));
         }
         let bits = match kind {
             IMAGE_FILE_MACHINE_UNKNOWN => Bits::New64,
@@ -73,19 +73,19 @@ impl Target {
             Bits::New64 => own_loader(),
             Bits::Old32 => old_loader(game),
         }
-        .context(t!("o Windows não mostrou por onde entrar no jogo"))?;
+        .context(t!("não foi possível carregar o contador neste jogo"))?;
         unsafe {
             let size = size_of_val(path.as_slice());
             let place = VirtualAllocEx(game, ptr::null(), size, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
             if place.is_null() || WriteProcessMemory(game, place, path.as_ptr().cast(), size, ptr::null_mut()) == 0 {
-                bail!(t!("o Windows não deixou preparar o jogo: {problem}", problem = Error::last_os_error()));
+                bail!(t!("o Windows não permitiu preparar o jogo: {problem}", problem = Error::last_os_error()));
             }
             let load = std::mem::transmute::<usize, unsafe extern "system" fn(*mut c_void) -> u32>(load);
             let thread = CreateRemoteThread(game, ptr::null(), 0, Some(load), place, 0, ptr::null_mut());
             if thread.is_null() {
                 let error = Error::last_os_error();
                 VirtualFreeEx(game, place, 0, MEM_RELEASE);
-                bail!(t!("o Windows não deixou carregar o contador no jogo: {error}", error));
+                bail!(t!("o Windows não permitiu carregar o contador no jogo: {error}", error));
             }
             let thread = Owned(thread);
             // Sem resposta, a memória do caminho fica lá: o jogo ainda pode lê-la.

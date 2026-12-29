@@ -43,6 +43,11 @@ impl GameWindow {
         self.window.focus();
     }
 
+    /// Monitor em que ela está, com o número que o GPUI usa.
+    pub fn monitor(self) -> Option<u64> {
+        self.window.monitor()
+    }
+
     pub fn exists(self) -> bool {
         self.window.exists()
     }

@@ -144,9 +144,9 @@ impl Launcher {
     pub fn facts_restored(&mut self, id: &str, result: Result<Option<Details>, String>) {
         let Some(game) = self.library.get_mut(id) else { return };
         let text = match result {
-            Err(problem) => t!("Não deu para buscar: {problem}", problem),
+            Err(problem) => t!("Não foi possível buscar: {problem}", problem),
             Ok(None) if game.source == Source::Manual => {
-                t!("Nenhuma fonte conhece esse nome; as suas informações continuam").into()
+                t!("Nenhuma informação encontrada para esse nome; as suas foram mantidas").into()
             }
             Ok(found) => {
                 let text = match found {

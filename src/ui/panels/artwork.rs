@@ -81,7 +81,7 @@ impl Launcher {
                 self.dirty = true;
                 self.notify_user(t!("Pronto"));
             }
-            (Err(error), _) => self.notify_user(t!("Não consegui trocar: {error}", error)),
+            (Err(error), _) => self.notify_user(t!("Não foi possível trocar: {error}", error)),
             _ => {}
         }
     }

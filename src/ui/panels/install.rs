@@ -88,7 +88,7 @@ impl Launcher {
             InstallChoice::Tool(source) => self.choose_tool(source),
             InstallChoice::Open(window) => {
                 if let Err(error) = window.open() {
-                    self.notify_user(t!("Não deu certo: {problem}", problem = format!("{error:#}")));
+                    self.notify_user(t!("Algo deu errado: {problem}", problem = format!("{error:#}")));
                 }
             }
             InstallChoice::Cancel => self.ask(Question::Files, id),
@@ -127,8 +127,8 @@ impl Launcher {
             Ok(Installation::Requested) => return,
             Ok(Installation::Done) if updating => t!("{name} está atualizado", name),
             Ok(Installation::Done) => t!("{name} está pronto para jogar", name),
-            Ok(Installation::Cancelled) if updating => t!("Parei a atualização de {name}", name),
-            Ok(Installation::Cancelled) => t!("Cancelei a instalação de {name}", name),
+            Ok(Installation::Cancelled) if updating => t!("Atualização de {name} interrompida", name),
+            Ok(Installation::Cancelled) => t!("Instalação de {name} cancelada", name),
             Err(problem) => format!("{name}: {problem}"),
         });
         self.sync(source);
@@ -167,7 +167,7 @@ impl Launcher {
                 let Some(game) = self.library.get(id) else { return };
                 let (name, source) = (game.title.clone(), game.source);
                 self.sync(source);
-                self.notify_user(t!("{name} saiu do disco", name));
+                self.notify_user(t!("{name} foi desinstalado", name));
             }
             Ok(Removal::Handed(next)) => self.notify_user(next),
             Err(problem) => self.notify_user(problem),

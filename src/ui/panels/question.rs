@@ -61,7 +61,7 @@ impl Launcher {
                 return self.background(|storage, tx| {
                     let text = match plain(web::erase_data(&storage)) {
                         Ok(()) => t!("Dados das páginas apagados").into(),
-                        Err(problem) => t!("Não apaguei tudo: {problem}", problem),
+                        Err(problem) => t!("Nem tudo foi apagado: {problem}", problem),
                     };
                     _ = tx.send_blocking(Msg::Notice(text));
                 });

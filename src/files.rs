@@ -64,10 +64,10 @@ pub fn folder_size(folder: &Path) -> Option<u64> {
 pub fn list(dir: &Path, extensions: &[&str]) -> Result<Vec<Entry>> {
     let entries = fs::read_dir(dir).map_err(|error| match error.kind() {
         std::io::ErrorKind::PermissionDenied => {
-            anyhow!(t!("o {system} não deixou abrir essa pasta", system = system::NAME))
+            anyhow!(t!("o {system} não permitiu abrir essa pasta", system = system::NAME))
         }
         std::io::ErrorKind::NotFound => anyhow!(t!("essa pasta não existe mais")),
-        _ => anyhow!(t!("não consegui ler essa pasta")),
+        _ => anyhow!(t!("não foi possível ler essa pasta")),
     })?;
     let mut found: Vec<Entry> = entries
         .flatten()

@@ -37,7 +37,7 @@ impl Payload {
     pub(super) fn extract(&self, to: &Path) -> Result<()> {
         let mut source = File::open(&self.exe)?;
         source.seek(SeekFrom::Start(self.start))?;
-        let mut target = File::create(to).with_context(|| t!("não consegui criar {path}", path = to.display()))?;
+        let mut target = File::create(to).with_context(|| t!("não foi possível criar {path}", path = to.display()))?;
         let copied = io::copy(&mut source.take(self.size), &mut target)?;
         // Um download interrompido corta justamente o fim.
         ensure!(copied == self.size, t!("o instalador está incompleto; baixe de novo"));

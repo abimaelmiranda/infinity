@@ -89,7 +89,7 @@ impl Section {
             }
             Section::Web => t!("Usam o motor do Edge, e só gastam memória enquanto há uma página aberta."),
             Section::Screen => {
-                t!("Ao iniciar com o PC, dá para usar tudo só pelo controle. Desligar fica em Menu > Energia.")
+                t!("Ao iniciar com o PC, tudo pode ser feito só pelo controle. Para desligar, use Menu > Energia.")
             }
             Section::About => "",
         }

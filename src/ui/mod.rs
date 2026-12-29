@@ -282,7 +282,7 @@ impl Launcher {
         }
         if let Some(problem) = problem {
             launcher.notify_user(if read_only {
-                t!("Não abri a biblioteca: {problem}. Feche e abra de novo; até lá nada é salvo", problem)
+                t!("Não foi possível abrir a biblioteca: {problem}. Feche e abra o Infinity de novo; até lá, nada é salvo", problem)
             } else {
                 problem
             });
@@ -312,7 +312,7 @@ impl Launcher {
         match self.storage.save_library(&self.library) {
             Ok(()) => self.dirty = false,
             Err(error) => {
-                self.notify_user(t!("Não consegui salvar a biblioteca: {problem}", problem = format!("{error:#}")))
+                self.notify_user(t!("Não foi possível salvar a biblioteca: {problem}", problem = format!("{error:#}")))
             }
         }
     }

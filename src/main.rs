@@ -29,7 +29,7 @@ fn main() {
         Err(error) => {
             return system::alert(
                 TITLE,
-                &t!("Não consegui abrir a pasta de dados: {problem}", problem = format!("{error:#}")),
+                &t!("Não foi possível abrir a pasta de dados: {problem}", problem = format!("{error:#}")),
             );
         }
     };
@@ -75,7 +75,10 @@ fn show<V: Render>(windowed: bool, build: impl FnOnce(&mut Window, &mut Context<
                     }
                 }
                 Err(error) => {
-                    system::alert(TITLE, &t!("Não consegui criar a janela: {problem}", problem = format!("{error:#}")));
+                    system::alert(
+                        TITLE,
+                        &t!("Não foi possível criar a janela: {problem}", problem = format!("{error:#}")),
+                    );
                     std::process::exit(1);
                 }
             }

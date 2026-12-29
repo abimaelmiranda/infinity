@@ -1,9 +1,9 @@
 {
   "game": "inFAMOUS",
-  "console": "PS3",
+  "console": "PlayStation 3",
   "project": "inFamous PC",
   "page": "https://github.com/whompay/inFAMOUSreborn",
-  "note": "Jogável, sem relato de campanha completa. O instalador dele baixa Python e o compilador da Microsoft. Deixe a pasta que ele sugere.",
+  "note": "Roda, mas não há relato de campanha completa. O instalador do projeto baixa o Python e o compilador da Microsoft. Mantenha a pasta sugerida.",
   "needs": "a cópia europeia de PS3",
   "systems": ["windows"],
   "install": {

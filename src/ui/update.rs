@@ -83,7 +83,7 @@ impl Launcher {
             Ok(None) => Updates::Latest,
             Err(problem) => {
                 if asked {
-                    self.notify_user(t!("Não consegui procurar: {problem}", problem));
+                    self.notify_user(t!("Não foi possível procurar: {problem}", problem));
                 }
                 Updates::Unknown
             }
@@ -122,7 +122,7 @@ impl Launcher {
             }
             Err(problem) => {
                 self.updates = Updates::Available(update);
-                self.notify_user(t!("Não baixei a versão nova: {problem}", problem));
+                self.notify_user(t!("Não foi possível baixar a versão nova: {problem}", problem));
             }
         }
     }
@@ -136,7 +136,7 @@ impl Launcher {
         }
         match plain(update.apply_on_exit()) {
             Ok(()) => cx.quit(),
-            Err(problem) => self.notify_user(t!("Não consegui atualizar: {problem}", problem)),
+            Err(problem) => self.notify_user(t!("Não foi possível atualizar: {problem}", problem)),
         }
     }
 }

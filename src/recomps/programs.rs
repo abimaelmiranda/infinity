@@ -22,7 +22,7 @@ pub(super) fn run(dir: &Path, program: &str, args: &[String], cancel: &AtomicBoo
     command.args(args).current_dir(dir).stdin(Stdio::null()).stderr(log.try_clone()?).stdout(log);
     let job = Job::new()?;
     let mut child =
-        job.spawn(hide_window(&mut command)).with_context(|| t!("não consegui abrir o {program}", program))?;
+        job.spawn(hide_window(&mut command)).with_context(|| t!("não foi possível abrir o {program}", program))?;
     let Some(status) = wait(&mut child, cancel)? else {
         // Leva junto o que ele abriu.
         job.kill();
@@ -44,7 +44,7 @@ pub(super) fn run(dir: &Path, program: &str, args: &[String], cancel: &AtomicBoo
 pub(super) fn guide(setup: &Path, cancel: &AtomicBool) -> Result<bool> {
     let dir = setup.parent().context(t!("instalador sem pasta"))?;
     let mut child =
-        Command::new(setup).current_dir(dir).spawn().context(t!("não consegui abrir o instalador do projeto"))?;
+        Command::new(setup).current_dir(dir).spawn().context(t!("não foi possível abrir o instalador do projeto"))?;
     if wait(&mut child, cancel)?.is_none() {
         child.kill()?;
         child.wait()?;

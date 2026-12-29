@@ -76,6 +76,11 @@ pub enum Panel {
     Recomps {
         selected: usize,
     },
+    /// Os projetos de um console.
+    RecompsOf {
+        console: &'static str,
+        selected: usize,
+    },
     Recomp {
         recomp: &'static Recomp,
         selected: usize,
@@ -290,6 +295,7 @@ impl Panel {
             | Panel::Emulators { selected }
             | Panel::Emulator { selected, .. }
             | Panel::Recomps { selected }
+            | Panel::RecompsOf { selected, .. }
             | Panel::Recomp { selected, .. }
             | Panel::Tuning { selected, .. }
             | Panel::Candidates { selected, .. }

@@ -151,7 +151,7 @@ impl Store for Epic {
         }
         // Ela não tem link para desinstalar um jogo; o mais perto é a biblioteca.
         open_link("com.epicgames.launcher://store/library", MISSING)?;
-        Ok(Removal::Handed(t!("Abri a biblioteca da Epic: desinstale por lá e eu atualizo aqui")))
+        Ok(Removal::Handed(t!("A biblioteca da Epic foi aberta. Desinstale por lá; o Infinity se atualiza sozinho")))
     }
 
     fn notice(&self, notice: Notice, game: &Game) -> &'static str {
@@ -160,7 +160,7 @@ impl Store for Epic {
                 t!("Escolha onde instalar. O download é feito aqui mesmo, sem o launcher da Epic.")
             }
             Notice::Install if self.tool().is_some() => {
-                t!("Dá para baixar os jogos da Epic por aqui, com um programa livre, ou pelo launcher dela.")
+                t!("Os jogos da Epic podem ser baixados por aqui, com um programa livre, ou pelo launcher dela.")
             }
             Notice::Install => {
                 t!(

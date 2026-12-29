@@ -7,5 +7,5 @@ pub fn has_performance_access() -> bool {
 }
 
 pub fn request_performance_access() -> Result<()> {
-    bail!(t!("ainda não sei medir FPS no Linux"))
+    bail!(t!("a medição de FPS ainda não está disponível no Linux"))
 }

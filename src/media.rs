@@ -234,7 +234,7 @@ pub fn keep(storage: &Storage, game: &str, kind: ArtKind, url: &str) -> Result<P
 
 /// Copia para a pasta do jogo uma imagem deste PC.
 pub fn keep_file(storage: &Storage, game: &str, kind: ArtKind, source: &Path) -> Result<PathBuf> {
-    let data = std::fs::read(source).context(t!("não consegui ler o arquivo"))?;
+    let data = std::fs::read(source).context(t!("não foi possível ler o arquivo"))?;
     store(&storage.art_dir(game), &version(kind), &data)
 }
 

@@ -32,7 +32,7 @@ impl Launcher {
             let result = plain(reports.pack().and_then(|folder| system::open(folder, "", None)));
             _ = tx.send_blocking(Msg::Notice(match result {
                 Ok(_) => t!("Pronto: mande o arquivo Infinity-falhas.zip").into(),
-                Err(problem) => t!("Não juntei os relatórios: {problem}", problem),
+                Err(problem) => t!("Não foi possível reunir os relatórios: {problem}", problem),
             }));
         });
     }

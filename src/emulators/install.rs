@@ -12,7 +12,7 @@ impl System {
     /// Baixa e instala a versão mais nova. Saves e configurações de uma versão anterior ficam.
     pub fn install(&self, root: &Path, cancel: &AtomicBool, notify: &mut dyn FnMut(Download)) -> Result<Outcome> {
         if !cfg!(windows) {
-            bail!(t!("por enquanto só sei instalar emuladores no Windows"));
+            bail!(t!("por enquanto, a instalação de emuladores só está disponível no Windows"));
         }
         notify(Download::default());
         let package = self.latest()?;

@@ -1,9 +1,9 @@
 {
   "game": "God of War",
-  "console": "PS2",
+  "console": "PlayStation 2",
   "project": "GoW Native PC",
   "page": "https://github.com/Vnnc1/gow-native-pc",
-  "note": "Jogável, mas só o começo foi conferido a fundo e o projeto diz que não terminou.",
+  "note": "Só o começo foi conferido a fundo, e o projeto diz que ainda não está pronto.",
   "needs": "a imagem do disco de PS2",
   "systems": ["windows", "linux"],
   "install": {

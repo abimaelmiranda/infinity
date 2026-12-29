@@ -37,7 +37,7 @@ pub fn play(game: &Game, stores: &Stores, emulators: &Path, data: &Path, notify:
         }
         Launch::Exe { path, args } => {
             if !path.is_file() {
-                bail!(t!("não achei {path}", path = path.display()));
+                bail!(t!("{path} não foi encontrado", path = path.display()));
             }
             compat::run(&game.id, path, args, data)?
         }

@@ -75,7 +75,7 @@ impl Package {
         notify: &mut dyn FnMut(Download),
     ) -> Result<Option<Installed>> {
         let root = place.dir.parent().context(t!("pasta de destino inválida"))?;
-        fs::create_dir_all(root).with_context(|| t!("não consegui criar {path}", path = root.display()))?;
+        fs::create_dir_all(root).with_context(|| t!("não foi possível criar {path}", path = root.display()))?;
         let name = place.dir.file_name().context(t!("pasta de destino inválida"))?;
         let work = root.join(format!(".baixando-{}", name.to_string_lossy()));
         // Sobra de uma tentativa interrompida.
@@ -91,7 +91,7 @@ impl Package {
         let Some(digest) = http::download(&self.url, file, cancel, notify)? else { return Ok(false) };
         if self.sha256.as_ref().is_some_and(|expected| *expected != digest) {
             _ = fs::remove_file(file);
-            bail!(t!("o arquivo baixado não bate com o publicado pelo projeto; nada foi instalado"));
+            bail!(t!("o arquivo baixado é diferente do publicado pelo projeto; nada foi instalado"));
         }
         Ok(true)
     }
@@ -112,7 +112,7 @@ impl Package {
         archive::unpack(&file, &unpacked, self.file.ends_with(".7z"))?;
         let unpacked = archive::single_folder(unpacked);
         let program = (place.locate)(&unpacked)
-            .with_context(|| t!("o pacote do {name} mudou e não achei o programa", name = place.name))?;
+            .with_context(|| t!("o pacote do {name} mudou e o programa não foi encontrado", name = place.name))?;
         if cancel.load(Ordering::Relaxed) {
             return Ok(None);
         }

@@ -79,7 +79,7 @@ As regras de organização e o vocabulário para quem vem de C# ou Java estão e
   `src/system/windows/playstation`; `navigator.rs` junta os dois e ignora o mesmo toque visto duas vezes.
 - `src/system/heat.rs` e `src/bin/infinity-sensores.rs`: a temperatura do processador e o ajudante que a lê. O módulo
   que ele carrega no driver está em `assets/pawnio`.
-- `src/home.rs`: quem responde ao botão Home. `src/ui/overlay.rs` é o painel que ele abre.
+- `src/home.rs`: quem responde ao botão Home. `src/ui/overlay` é o painel que ele abre.
 - `src/achievements.rs`: o que as conquistas têm em comum. `src/steam/achievements.rs` e `src/retro.rs` buscam a lista e
   o progresso na Steam e no RetroAchievements.
 - `src/language`: o idioma da interface, as macros `t!` e `later!` e o teste das traduções.
@@ -131,7 +131,7 @@ Acrescente um item em `THEMES`, em `src/ui/theme.rs`. A segunda cor do degradê 
 
 Cada jogo é um arquivo em `assets/recomps`, e o nome do arquivo é o identificador dele. A compilação junta e comprime
 todos em um só, de uns 3 KB, dentro do executável. Copie um dos arquivos e troque os dados, sem mexer no código. Sem
-`proof`, ele entra em avaliação. Atualize `checked` com o dia em que conferiu.
+`proof`, ele aparece como "Entra no jogo". Atualize `checked` com o dia em que conferiu.
 
 `install` é a receita. Sem ela, só aparece a página do projeto:
 

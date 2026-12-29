@@ -175,7 +175,7 @@ impl Launcher {
         self.notify_user(match result {
             Ok(Outcome::Done) => t!("{name} está pronto", name),
             Ok(Outcome::Current) => t!("{name} já está na versão mais nova", name),
-            Ok(Outcome::Cancelled) => t!("Cancelei o download do {name}", name),
+            Ok(Outcome::Cancelled) => t!("Download do {name} cancelado", name),
             Err(problem) => format!("{name}: {problem}"),
         });
     }
@@ -200,7 +200,7 @@ impl Launcher {
     pub fn roms_found(&mut self, system: &'static System, found: Option<Vec<Game>>, asked: bool) {
         let Some(found) = found else {
             if asked {
-                self.notify_user(t!("Não achei a pasta {folder}", folder = self.games_folder(system).display()));
+                self.notify_user(t!("Pasta {folder} não encontrada", folder = self.games_folder(system).display()));
             }
             return;
         };
@@ -260,7 +260,7 @@ impl Launcher {
     }
 }
 
-fn count(games: usize) -> String {
+pub(super) fn count(games: usize) -> String {
     match games {
         0 => t!("nenhum jogo").into(),
         1 => t!("1 jogo").into(),

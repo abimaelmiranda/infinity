@@ -150,7 +150,7 @@ pub fn download(
         }
     }
     if total > 0 && done != total {
-        bail!(t!("o download veio pela metade"));
+        bail!(t!("o download veio incompleto"));
     }
     Ok(Some(digest.finish().as_ref().iter().map(|byte| format!("{byte:02x}")).collect()))
 }

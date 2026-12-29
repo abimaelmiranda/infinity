@@ -2,11 +2,11 @@
 use crate::ui::{Launcher, Msg};
 use gpui::{Bounds, Context, Pixels, Window};
 use infinity::{
-    launch,
+    anticheat, launch,
     model::{Game, Source, now},
     t,
 };
-use std::time::Instant;
+use std::{cell::Cell, time::Instant};
 
 pub struct Running {
     pub epoch: u64,
@@ -18,6 +18,8 @@ pub struct Running {
     /// Quando abriu, em segundos Unix.
     pub since: u64,
     pub pids: Vec<u32>,
+    /// Pode parar com o painel aberto sem a pessoa pedir: não veio de uma loja nem tem anti-cheat.
+    pub pausable: bool,
     /// Quando a tela de lançamento apareceu e de onde a capa saiu.
     pub shown: Instant,
     pub from: Option<Bounds<Pixels>>,
@@ -63,14 +65,21 @@ impl Launcher {
             started: false,
             since: now(),
             pids: Vec::new(),
+            pausable: false,
             shown: Instant::now(),
             from: self.motion.spot.get(),
             asked_to_close: None,
         });
         let (stores, emulators) = (self.stores.clone(), self.emulators_root());
         self.background(move |storage, tx| {
+            let checked = Cell::new(game.source != Source::Manual);
             let result = launch::play(&game, &stores, &emulators, &storage.root, |event| {
+                let opened = matches!(event, launch::Event::Running(_));
                 _ = tx.send_blocking(Msg::Play(epoch, game.id.clone(), event));
+                // Depois de abrir, porque olha os arquivos do jogo no disco.
+                if opened && !checked.replace(true) && anticheat::find(&game).is_none() {
+                    _ = tx.send_blocking(Msg::Pausable(epoch));
+                }
             });
             if let Err(error) = result {
                 _ = tx.send_blocking(Msg::PlayFailed(epoch, format!("{error:#}")));

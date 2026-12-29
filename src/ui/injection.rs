@@ -98,7 +98,7 @@ impl Injector {
                 overlay.hide();
                 // Sem quadro nenhum pode ser só um vídeo de abertura: a janela cobre a espera, e não há o que avisar.
                 if moving || status == Status::Failed {
-                    report(t!("Contador no modo seguro: este jogo desenha de um jeito que ele não conhece").into());
+                    report(t!("Contador no modo seguro: o modo injetado não é compatível com este jogo").into());
                 }
             }
             // Demorou, mas começou: um jogo pode passar um bom tempo carregando antes do primeiro quadro.

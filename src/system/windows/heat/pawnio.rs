@@ -50,7 +50,7 @@ impl Driver {
         let mut value = [0; 8];
         let read = self.turn.take(|| call(&self.device, EXECUTE, &input, &mut value))??;
         if read != value.len() {
-            bail!(t!("o PawnIO respondeu pela metade"));
+            bail!(t!("o PawnIO deu uma resposta incompleta"));
         }
         Ok(u64::from_le_bytes(value) as u32)
     }
@@ -82,10 +82,7 @@ impl Turn {
     fn new() -> Result<Self> {
         let mutex = unsafe { CreateMutexW(ptr::null(), 0, wide(TURN).as_ptr()) };
         if mutex.is_null() {
-            bail!(t!(
-                "não consegui combinar a vez com os outros programas: {problem}",
-                problem = std::io::Error::last_os_error()
-            ));
+            bail!(t!("outro programa está usando o sensor: {problem}", problem = std::io::Error::last_os_error()));
         }
         Ok(Self(mutex))
     }

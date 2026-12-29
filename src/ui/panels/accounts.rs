@@ -58,7 +58,7 @@ impl Launcher {
         match result {
             Ok(name) => {
                 self.panels.retain(|panel| !matches!(panel, Panel::Steam { .. } | Panel::Menu { .. }));
-                self.notify_user(t!("Steam conectada: {name}. Puxando a biblioteca…", name));
+                self.notify_user(t!("Steam conectada: {name}. Carregando a biblioteca…", name));
                 self.sync(Source::Steam);
             }
             Err(problem) => {
@@ -87,7 +87,7 @@ impl Launcher {
         match result {
             Ok(name) => {
                 self.panels.retain(|panel| !matches!(panel, Panel::Epic { .. } | Panel::Menu { .. }));
-                self.notify_user(t!("Epic conectada: {name}. Puxando a biblioteca…", name));
+                self.notify_user(t!("Epic conectada: {name}. Carregando a biblioteca…", name));
                 self.sync(Source::Epic);
             }
             Err(problem) => {

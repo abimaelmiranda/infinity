@@ -133,7 +133,7 @@ pub fn hide_window(command: &mut Command) -> &mut Command {
 fn open(pid: u32, access: u32) -> Result<HANDLE> {
     let process = unsafe { OpenProcess(access, 0, pid) };
     if process.is_null() {
-        bail!(t!("o Windows não deixou mexer no jogo: {problem}", problem = std::io::Error::last_os_error()));
+        bail!(t!("o Windows não permitiu controlar o jogo: {problem}", problem = std::io::Error::last_os_error()));
     }
     Ok(process)
 }

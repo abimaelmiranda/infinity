@@ -31,6 +31,10 @@ impl Window {
         match self {}
     }
 
+    pub fn monitor(self) -> Option<u64> {
+        match self {}
+    }
+
     pub fn exists(self) -> bool {
         match self {}
     }

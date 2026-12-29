@@ -75,7 +75,10 @@ impl Launcher {
             // Desligou e ligou de novo no meio do download.
             Ok(false) => self.prepare_translation(),
             Err(problem) => {
-                self.notify_user(t!("Não baixei o tradutor: {problem}. Tento de novo na próxima vez", problem));
+                self.notify_user(t!(
+                    "Não foi possível baixar o tradutor: {problem}. O Infinity tenta de novo na próxima vez",
+                    problem
+                ));
             }
         }
     }

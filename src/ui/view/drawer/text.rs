@@ -2,7 +2,12 @@
 use crate::ui::{
     Launcher,
     panels::{
-        Panel, artwork::label, edit::Edit, explorer::Purpose, question::Question, recomps::recomps_text,
+        Panel,
+        artwork::label,
+        edit::Edit,
+        explorer::Purpose,
+        question::Question,
+        recomps::{console_text, recomps_text},
         tuning::tuning_text,
     },
     view::text::{about, bytes, shorten},
@@ -26,6 +31,7 @@ impl Launcher {
             ),
             Panel::Emulator { system, .. } => self.emulator_text(system),
             Panel::Recomps { .. } => recomps_text(),
+            Panel::RecompsOf { console, .. } => console_text(console),
             Panel::Recomp { recomp, .. } => self.recomp_text(recomp),
             Panel::Tuning { system, tuner, selected } => tuning_text(system, tuner, *selected),
             Panel::Options { id, .. } => (name(id), String::new()),
@@ -34,7 +40,7 @@ impl Launcher {
                 t!("No controle, o analógico esquerdo move o cursor e o direito rola a página.").into(),
             ),
             Panel::Address { .. } => (t!("Abrir uma página").into(), t!("Escreva um endereço ou o que quer buscar.").into()),
-            Panel::AddMenu { .. } => (t!("Adicionar jogo").into(), t!("Também dá para arrastar um .exe para a janela.").into()),
+            Panel::AddMenu { .. } => (t!("Adicionar jogo").into(), t!("Você também pode arrastar um .exe para a janela.").into()),
             Panel::Customize { id, .. } => (t!("Personalizar").into(), name(id)),
             Panel::Edit { id, field: Edit::Title, .. } => (t!("Nome").into(), name(id)),
             Panel::Edit { id, field: Edit::Args, .. } => (t!("Argumentos").into(), t!("Passados para {name}", name = name(id))),
@@ -49,7 +55,7 @@ impl Launcher {
                 (t!("Saves de {name}", name = name(id)), text.into())
             }
             Panel::Candidates { found, .. } => {
-                (t!("Achei no disco").into(), t!("{count} executáveis que podem ser jogos", count = found.len()))
+                (t!("Encontrados no disco").into(), t!("{count} executáveis que podem ser jogos", count = found.len()))
             }
             Panel::Add { path, .. } => (t!("Adicionar jogo").into(), path.display().to_string()),
             Panel::Steam { .. } => (
@@ -63,7 +69,7 @@ impl Launcher {
                     .into(),
             ),
             Panel::Confirm { what: Question::Game, id, .. } => {
-                (t!("Remover {name}?", name = name(id)), t!("Sai só da biblioteca. Os arquivos do jogo ficam no disco.").into())
+                (t!("Remover {name}?", name = name(id)), t!("Remove só da biblioteca. Os arquivos do jogo ficam no disco.").into())
             }
             Panel::Confirm { what: Question::Files, id, .. } => {
                 let Some(game) = self.library.get(id) else { return (String::new(), String::new()) };
@@ -91,9 +97,7 @@ impl Launcher {
             Panel::Confirm { what: Question::Tool(source), .. } => self.tool_question(*source),
             Panel::Confirm { what: Question::Reports, .. } => (
                 t!("Relatórios de falha").into(),
-                t!("Junto as últimas falhas em um .zip e abro a pasta; nada é enviado sozinho. Vão a versão, o erro e o \
-                 caminho dele no programa. Senhas, contas e biblioteca ficam de fora de propósito, mas o texto do erro \
-                 pode citar um arquivo ou um jogo: dá para ler antes de mandar.")
+                t!("Reúne as últimas falhas em um .zip e abre a pasta; nada é enviado sozinho. O arquivo traz a versão, o erro e onde ele aconteceu no programa. Senhas, contas e biblioteca não entram, mas o texto do erro pode citar um arquivo ou um jogo. Você pode ler tudo antes de enviar.")
                     .into(),
             ),
             Panel::Confirm { what: Question::Update, .. } => (
@@ -114,13 +118,13 @@ impl Launcher {
             Panel::Confirm { what: Question::Restore(at), .. } => (
                 t!("Voltar a esta cópia?").into(),
                 t!(
-                    "O save de agora dá lugar ao de {date}. Ele é guardado antes, e dá para desfazer pela lista.",
+                    "O save atual será substituído pelo de {date}. Ele é guardado antes, e você pode desfazer pela lista.",
                     date = clock::describe(*at),
                 ),
             ),
             Panel::Confirm { what: Question::RemoveHeat(false), .. } => (
                 t!("Parar de medir a temperatura?").into(),
-                t!("Sai o ajudante do Infinity. O driver PawnIO continua no PC.").into(),
+                t!("Remove o ajudante do Infinity. O driver PawnIO continua no PC.").into(),
             ),
             Panel::Confirm { what: Question::RemoveHeat(true), .. } => (
                 t!("Remover o driver PawnIO?").into(),
@@ -152,7 +156,7 @@ impl Launcher {
                     }
                     None if *searching => t!("Procurando na Steam e na IGN…").into(),
                     None => {
-                        t!("Nenhuma fonte conhece esse nome. Corrija o nome em Editar informações e tente de novo.").into()
+                        t!("Nenhuma informação encontrada para esse nome. Corrija o nome em Editar informações e tente de novo.").into()
                     }
                 };
                 (t!("Buscar informações").into(), text)

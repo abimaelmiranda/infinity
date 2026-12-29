@@ -44,7 +44,7 @@ impl Launcher {
                 let title = running.title.clone();
                 self.background(move |_, tx| {
                     let notice = match game.close_for_good() {
-                        Ok(true) => t!("{title} não terminava sozinho e foi encerrado", title),
+                        Ok(true) => t!("{title} não fechou como esperado e foi encerrado", title),
                         Ok(false) => return,
                         Err(error) => format!("{error:#}"),
                     };

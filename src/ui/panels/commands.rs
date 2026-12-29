@@ -47,6 +47,8 @@ pub enum Command {
     Emulator(Task, &'static str),
     EmulatorsFolder,
     Recomps,
+    /// Os projetos de um console.
+    RecompsOf(&'static str),
     RecompsFolder,
     /// Uma tarefa de um projeto.
     Recomp(recomps::Task, &'static Recomp),
@@ -204,6 +206,7 @@ impl Launcher {
             Command::ErasePages => self.ask(Question::Pages, &id),
             Command::EmulatorsFolder => self.open_emulators_folder(),
             Command::Recomps => self.panels.push(Panel::Recomps { selected: 0 }),
+            Command::RecompsOf(console) => self.panels.push(Panel::RecompsOf { console, selected: 0 }),
             Command::RecompsFolder => self.open_recomps_folder(),
             Command::Recomp(task, recomp) => self.run_recomp(task, recomp),
             Command::Visit(url) => self.visit(url, window),

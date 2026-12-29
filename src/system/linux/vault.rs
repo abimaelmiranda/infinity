@@ -47,7 +47,7 @@ pub fn read(name: &str) -> Result<Option<Vec<u8>>> {
         return Ok(None);
     }
     check(&output)?;
-    STANDARD.decode(output.stdout.trim_ascii()).map(Some).context(t!("a chave guardada no cofre está estragada"))
+    STANDARD.decode(output.stdout.trim_ascii()).map(Some).context(t!("a chave guardada no cofre está danificada"))
 }
 
 pub fn write(name: &str, value: &[u8]) -> Result<()> {

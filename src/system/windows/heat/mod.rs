@@ -84,7 +84,7 @@ fn elevate(args: &str) -> Result<Finish> {
         code if code == Outcome::Restart as i32 => Ok(Finish::NeedsRestart),
         code if code == Outcome::BadDriver as i32 => bail!(t!("o driver baixado não é o esperado")),
         code if code == Outcome::DriverFailed as i32 => bail!(t!("o instalador do PawnIO não terminou")),
-        _ => bail!(t!("o Windows não deixou o ajudante terminar")),
+        _ => bail!(t!("o Windows não permitiu fechar o ajudante")),
     }
 }
 

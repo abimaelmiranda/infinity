@@ -30,7 +30,10 @@ impl Shop for EpicShop {
         let answer = http::post_json(URL, &body)?.ok()?;
         let elements = answer["data"]["Catalog"]["searchStore"]["elements"].as_array();
         let today = day(crate::model::now());
-        let products = elements.context(t!("a loja mudou a resposta"))?.iter().filter_map(|item| product(item, &today));
+        let products = elements
+            .context(t!("a loja respondeu de forma inesperada"))?
+            .iter()
+            .filter_map(|item| product(item, &today));
         // A busca da Epic completa a página com jogos que não têm a ver.
         Ok(products.filter(|product| mentions(&product.title, term)).collect())
     }

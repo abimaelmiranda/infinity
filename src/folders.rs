@@ -6,8 +6,8 @@ use std::{fs, path::Path};
 /// Repete a pasta em outro lugar. No mesmo disco os arquivos são ligados, e não copiados: é na hora, não ocupa mais
 /// espaço, e apagar um dos lados não afeta o outro.
 pub fn mirror(from: &Path, to: &Path) -> Result<()> {
-    fs::create_dir_all(to).with_context(|| t!("não consegui criar {path}", path = to.display()))?;
-    for entry in fs::read_dir(from).with_context(|| t!("não consegui ler {path}", path = from.display()))? {
+    fs::create_dir_all(to).with_context(|| t!("não foi possível criar {path}", path = to.display()))?;
+    for entry in fs::read_dir(from).with_context(|| t!("não foi possível ler {path}", path = from.display()))? {
         let entry = entry?;
         let (source, target) = (entry.path(), to.join(entry.file_name()));
         if entry.file_type()?.is_dir() {
@@ -17,7 +17,8 @@ pub fn mirror(from: &Path, to: &Path) -> Result<()> {
         // O que já existe pode ser este mesmo arquivo, ligado antes: copiar por cima o esvaziaria.
         _ = fs::remove_file(&target);
         if fs::hard_link(&source, &target).is_err() {
-            fs::copy(&source, &target).with_context(|| t!("não consegui copiar {path}", path = source.display()))?;
+            fs::copy(&source, &target)
+                .with_context(|| t!("não foi possível copiar {path}", path = source.display()))?;
         }
     }
     Ok(())
@@ -37,7 +38,7 @@ pub fn relocate(from: &Path, to: &Path) -> Result<()> {
     let copied = mirror(from, &partial).and_then(|()| Ok(fs::rename(&partial, to)?));
     if copied.is_err() {
         _ = fs::remove_dir_all(&partial);
-        return copied.with_context(|| t!("não consegui mudar {path} de lugar", path = from.display()));
+        return copied.with_context(|| t!("não foi possível mover {path}", path = from.display()));
     }
     // Tudo já está no lugar novo: um resto preso por outro programa não é motivo para falhar.
     _ = fs::remove_dir_all(from);

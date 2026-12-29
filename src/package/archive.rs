@@ -82,7 +82,7 @@ pub(crate) fn move_over(from: &Path, to: &Path) -> Result<()> {
             move_over(&entry.path(), &target)?;
         } else {
             fs::rename(entry.path(), &target)
-                .with_context(|| t!("não consegui gravar {path}", path = target.display()))?;
+                .with_context(|| t!("não foi possível salvar {path}", path = target.display()))?;
         }
     }
     Ok(())

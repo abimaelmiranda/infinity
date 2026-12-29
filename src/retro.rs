@@ -59,15 +59,15 @@ pub fn disconnect(storage: &Storage) -> Result<()> {
 pub fn connect(storage: &Storage, name: &str, key: &str) -> Result<String> {
     let (name, key) = (name.trim(), key.trim());
     if key.is_empty() || !key.chars().all(|c| c.is_ascii_alphanumeric()) {
-        bail!(t!("isso não parece uma chave do RetroAchievements"));
+        bail!(t!("esta chave do RetroAchievements não é válida"));
     }
     let reply = http::get(&format!("{API}/API_GetUserProfile.php"), &[("u", name), ("y", key)], None)?;
     if reply.status == 404 {
-        bail!(t!("o site não conhece {name}", name));
+        bail!(t!("{name} não existe no site", name));
     }
     let profile = accepted(reply)?;
     let text = |field: &str| profile[field].as_str().filter(|text| !text.is_empty()).map(String::from);
-    let shown = text("User").with_context(|| t!("o site não conhece {name}", name))?;
+    let shown = text("User").with_context(|| t!("{name} não existe no site", name))?;
     let id = text("ULID").unwrap_or_else(|| shown.clone());
     storage.save_secret(SECRET, &Account { id, key: key.into() })?;
     Ok(shown)

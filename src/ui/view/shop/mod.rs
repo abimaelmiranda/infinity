@@ -111,7 +111,7 @@ impl Launcher {
                 t!("O preço de cada loja aparece aqui; a compra é feita nela.").into(),
             ),
             None => {
-                (String::from(t!("Nada com esse nome")), t!("Confira a escrita ou busque por menos palavras.").into())
+                (String::from(t!("Nenhum resultado")), t!("Confira a escrita ou busque por menos palavras.").into())
             }
         };
         Some(

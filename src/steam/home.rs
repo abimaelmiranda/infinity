@@ -20,9 +20,9 @@ pub fn set(on: bool) -> Result<()> {
     let root = local::root().context(translate(client::MISSING))?;
     let was_open = client::shut_down(&root)?;
     let result = configs(&root).iter().try_for_each(|path| {
-        let text = fs::read_to_string(path).context(t!("não consegui ler as preferências da Steam"))?;
+        let text = fs::read_to_string(path).context(t!("não foi possível ler as preferências da Steam"))?;
         write_atomic(path, edit(&text, if on { "1" } else { "0" })?.as_bytes())
-            .context(t!("não consegui gravar as preferências da Steam"))
+            .context(t!("não foi possível salvar as preferências da Steam"))
     });
     if was_open {
         client::start(&root, "")?;
@@ -41,7 +41,7 @@ fn value(text: &str) -> Option<String> {
 
 /// Troca só essa linha e confere que o resto do arquivo continua igual.
 fn edit(text: &str, on: &str) -> Result<String> {
-    const BROKEN: &str = later!("não entendi o arquivo de preferências da Steam, então não mexi nele");
+    const BROKEN: &str = later!("as preferências da Steam estão em um formato desconhecido; nada foi alterado");
     let line = format!("\t\"{KEY}\"\t\t\"{on}\"\n");
     let quoted = format!("\"{KEY}\"").to_lowercase();
     let mut edited: String =

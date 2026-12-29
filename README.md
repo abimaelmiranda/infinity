@@ -24,8 +24,8 @@ Free, open source and meant to be cross-platform. For now, only tested on Window
 - **Installs without opening the store.** Pick a drive and follow the download right there.
 - **Compares prices.** Searches every supported store at once; the page of the one you pick opens inside the app.
 - **Installs emulators in one tap.** Nine of them, from PlayStation to Xbox 360, always from the official project.
-- **Finds recompilations.** Console games rebuilt by the community as PC programs, telling you which ones can already be
-  finished.
+- **Finds recompilations.** Console games rebuilt by the community as PC programs, with a compatibility
+  rating for each.
 - **Looks after your saves.** Keeps copies for games without the store's cloud saves, and goes back to any of them.
 - **Shows achievements.** For PC games and, on emulated ones, from RetroAchievements.
 - **Stays with you in game.** The Home button opens a panel on top, with volume, battery and performance; the FPS counter

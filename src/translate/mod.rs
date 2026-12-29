@@ -71,7 +71,7 @@ fn unpack(packed: &Path, target: &Path) -> Result<()> {
     let mut reader =
         ruzstd::StreamingDecoder::new(&mut source).map_err(|_| anyhow!(t!("o tradutor baixado não abriu")))?;
     let partial = target.with_extension("part");
-    std::io::copy(&mut reader, &mut File::create(&partial)?).context(t!("não consegui abrir o tradutor"))?;
+    std::io::copy(&mut reader, &mut File::create(&partial)?).context(t!("não foi possível abrir o tradutor"))?;
     Ok(fs::rename(partial, target)?)
 }
 

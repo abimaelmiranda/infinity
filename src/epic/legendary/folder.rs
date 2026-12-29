@@ -20,7 +20,7 @@ pub(super) fn claim(folder: &Path) -> Result<()> {
     if occupied && !marker.exists() {
         bail!(t!("a pasta {path} já existe e tem arquivos", path = folder.display()));
     }
-    fs::create_dir_all(folder).with_context(|| t!("não consegui criar {path}", path = folder.display()))?;
+    fs::create_dir_all(folder).with_context(|| t!("não foi possível criar {path}", path = folder.display()))?;
     fs::write(marker, "Download em andamento pelo Infinity.")?;
     Ok(())
 }

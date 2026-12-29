@@ -162,7 +162,7 @@ impl Launcher {
                 )
             }
             (None, true, 0) => t!("Procurando na loja, no SteamGridDB e na IGN…").into(),
-            (None, false, 0) => t!("Nenhuma fonte tem essa arte. Dá para usar um arquivo do PC.").into(),
+            (None, false, 0) => t!("Nenhuma fonte tem essa arte. Você pode usar um arquivo do PC.").into(),
             _ => t!("Uma imagem sua, de qualquer pasta deste PC.").into(),
         };
         let picture = self.picture(&chosen.as_ref().map(|image| image.thumb.clone()), kind);

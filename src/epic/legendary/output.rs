@@ -43,7 +43,7 @@ pub(super) fn explain(problem: &str) -> String {
         ("third-party store", later!("este jogo é instalado por outra loja, como Ubisoft ou EA")),
         ("Login failed", later!("a Epic não aceitou a sessão: conecte a conta de novo")),
         ("enough available disk space", later!("não há espaço livre suficiente nesse disco")),
-        ("No write access", later!("o sistema não deixa gravar nessa pasta")),
+        ("No write access", later!("o sistema não permite gravar nessa pasta")),
         ("in list of available games", later!("a Epic não oferece o download deste jogo nesta conta")),
     ];
     let translated = known.iter().find(|(text, _)| problem.contains(text)).map(|(_, text)| translate(text).to_string());

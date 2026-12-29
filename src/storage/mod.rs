@@ -81,7 +81,8 @@ impl Storage {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(error) => return Err(error).context(t!("a sessão salva não abriu")),
         };
-        let key = vault::read(&self.vault_name(name))?.context(t!("a chave da sessão sumiu do cofre do sistema"))?;
+        let key =
+            vault::read(&self.vault_name(name))?.context(t!("a chave da sessão não está mais no cofre do sistema"))?;
         serde_json::from_slice(&unseal(&key, sealed)?).map(Some).context(t!("a sessão salva está ilegível"))
     }
 
@@ -173,7 +174,7 @@ fn seal(key: &[u8], mut data: Vec<u8>) -> Result<Vec<u8>> {
     let nonce = random::<{ aead::NONCE_LEN }>()?;
     cipher(key)?
         .seal_in_place_append_tag(aead::Nonce::assume_unique_for_key(nonce), aead::Aad::empty(), &mut data)
-        .map_err(|_| anyhow!(t!("não consegui cifrar a sessão")))?;
+        .map_err(|_| anyhow!(t!("não foi possível proteger a sessão")))?;
     Ok([&[FILE_VERSION][..], &nonce, &data].concat())
 }
 

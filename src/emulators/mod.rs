@@ -131,7 +131,7 @@ impl System {
     /// Abre um jogo em tela cheia e devolve o processo.
     pub fn launch(&self, root: &Path, game: &Path) -> Result<Option<u32>> {
         if !game.is_file() {
-            bail!(t!("não achei {path}", path = game.display()));
+            bail!(t!("{path} não foi encontrado", path = game.display()));
         }
         let program = self.program(root)?;
         if !self.has_firmware(root) {

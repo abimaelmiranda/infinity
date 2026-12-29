@@ -181,8 +181,9 @@ como está. O emulador precisa estar fechado, porque ele regrava o arquivo ao sa
 
 ## Recompilações
 
-Menu > Recompilações lista jogos de console que a comunidade refez como programas de PC, sem emulador. Cada um mostra o
-que precisa da sua cópia do jogo, em que sistema funciona e a página oficial. Nenhum jogo é distribuído.
+Menu > Recompilações lista jogos de console que a comunidade refez como programas de PC, sem emulador, separados
+por console. Cada um mostra o que precisa da sua cópia do jogo, em que sistema funciona e a página
+oficial. Nenhum jogo é distribuído.
 
 **Instalar** baixa a última versão do projeto oficial, confere o SHA-256 publicado pelo GitHub e põe o jogo na
 biblioteca. Fica em `Recomps`, na primeira pasta `Games` ou `Jogos` do PC, ou em outra escolhida, e atualizar mantém o
@@ -190,15 +191,19 @@ que o jogo gravou ali. A maioria pede a sua cópia ao abrir pela primeira vez; a
 inFAMOUS abre o instalador do próprio projeto, que baixa ferramentas da Microsoft e pode pedir permissão ao Windows; ao
 terminar, o jogo entra na biblioteca.
 
-São duas classes. **Dá para zerar** exige uma prova, que a tela abre: o projeto diz, um jogador relatou ou há um recorde
-da campanha feito no próprio port. O resto fica **em avaliação**, mesmo quando já é jogável.
+A classificação segue a ideia da lista do RPCS3. **Jogável** exige uma prova de que alguém foi até o fim, que a tela
+abre: o projeto diz, um jogador relatou ou há um recorde da campanha feito no próprio port. **Entra no jogo** é o resto:
+roda, mas o final ainda não foi confirmado.
 
 ## Botão Home
 
 Com um jogo aberto pelo Infinity, o Home do controle abre um painel por cima dele: voltar, volume, biblioteca, fechar,
 tempo jogado, relógio, bateria e downloads. Sem jogo, traz a biblioteca para a frente. O painel é uma janela comum, sem
-injetar nada no jogo; em tela cheia exclusiva o jogo pode minimizar. Pausar o jogo com o painel aberto é uma escolha por
-jogo e não serve para jogo online.
+injetar nada no jogo; em tela cheia exclusiva o jogo pode minimizar. O painel abre no monitor do jogo.
+
+Alguns jogos leem o controle mesmo sem estar na frente, e só pausados param de responder junto com o painel. Por isso os
+que não vieram de uma loja, emulados ou não, pausam sozinhos quando nenhum anti-cheat é encontrado. Os das lojas só
+pausam se você pedir. A escolha fica no próprio painel, vale por jogo e não serve para jogo online.
 
 Em Configurações > Controle dá para tirar o botão da Steam e da Game Bar, e devolver. Não precisa de administrador.
 

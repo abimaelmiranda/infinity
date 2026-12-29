@@ -24,8 +24,8 @@ Livre, de código aberto e feito para ser multiplataforma. Por enquanto, só tes
 - **Instala sem abrir a loja.** Escolha o disco e acompanhe o download ali mesmo.
 - **Compara preços.** Busca em todas as lojas suportadas de uma vez; a página da escolhida abre dentro do app.
 - **Instala emuladores com um toque.** Nove, do PlayStation ao Xbox 360, sempre do projeto oficial.
-- **Encontra recompilações.** Jogos de console refeitos pela comunidade como programas de PC, com o aviso do que já dá
-  para zerar.
+- **Encontra recompilações.** Jogos de console refeitos pela comunidade como programas de PC, com a classificação
+  de cada uma.
 - **Cuida dos saves.** Guarda cópias dos jogos sem save na nuvem da loja, e volta a qualquer uma.
 - **Mostra conquistas.** Dos jogos de PC e, nos emulados, do RetroAchievements.
 - **Acompanha o jogo.** O botão Home abre um painel por cima, com volume, bateria e desempenho; o contador de FPS é

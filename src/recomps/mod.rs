@@ -26,7 +26,7 @@ pub struct Recomp {
     pub project: String,
     /// Página oficial, de onde se baixa.
     pub page: String,
-    /// Onde está dito que alguém foi do começo ao fim. Sem isso, o projeto fica em avaliação.
+    /// Onde está dito que alguém foi do começo ao fim. Sem isso, o projeto só "entra no jogo".
     pub proof: Option<String>,
     pub note: String,
     /// O que a pessoa traz da própria cópia do jogo. Completa a frase "Precisa de…".
@@ -57,15 +57,28 @@ impl Platform {
 }
 
 impl Recomp {
-    /// Tem prova de que dá para zerar.
+    /// Tem prova de que alguém terminou o jogo.
     pub fn is_completable(&self) -> bool {
         self.proof.is_some()
     }
 }
 
-/// Todos os projetos: primeiro os que dão para zerar, depois os que estão em avaliação.
+/// Todos os projetos: primeiro os que alguém já terminou.
 pub fn all() -> &'static [Recomp] {
     &LIST
+}
+
+/// Os consoles que têm algum projeto, em ordem alfabética.
+pub fn consoles() -> Vec<&'static str> {
+    let mut consoles: Vec<_> = all().iter().map(|recomp| recomp.console.as_str()).collect();
+    consoles.sort_unstable();
+    consoles.dedup();
+    consoles
+}
+
+/// Os projetos de um console, na ordem de `all`.
+pub fn of(console: &str) -> impl Iterator<Item = &'static Recomp> {
+    all().iter().filter(move |recomp| recomp.console == console)
 }
 
 fn unpack(packed: &[u8]) -> anyhow::Result<Vec<Recomp>> {
@@ -103,7 +116,14 @@ mod tests {
     }
 
     #[test]
-    fn os_que_dao_para_zerar_vem_primeiro() {
+    fn cada_projeto_aparece_em_um_console() {
+        let consoles = consoles();
+        assert!(consoles.contains(&"PlayStation 2"));
+        assert_eq!(consoles.iter().map(|console| of(console).count()).sum::<usize>(), all().len());
+    }
+
+    #[test]
+    fn os_jogaveis_vem_primeiro() {
         assert!(all().first().unwrap().is_completable());
         assert!(all().is_sorted_by_key(|recomp| !recomp.is_completable()));
     }

@@ -59,7 +59,7 @@
       "section": "EmuCore/GS",
       "key": "filter",
       "label": "Suavizar texturas",
-      "about": "O jeito do PS2 é o mais fiel ao que o jogo pediu.",
+      "about": "O modo do PS2 é o mais fiel ao jogo original.",
       "default": "2",
       "choices": [
         ["2", "como no PS2"],

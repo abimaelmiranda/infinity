@@ -23,7 +23,7 @@ pub fn load(storage: &Storage) -> Result<String> {
                 return Ok(text);
             }
             Err(problem) if !file.exists() => {
-                return Err(problem.context(t!("não consegui baixar a lista de saves")));
+                return Err(problem.context(t!("não foi possível baixar a lista de saves")));
             }
             Err(_) => {}
         }
@@ -34,7 +34,7 @@ pub fn load(storage: &Storage) -> Result<String> {
 fn download() -> Result<String> {
     let text = String::from_utf8(http::bytes(URL)?)?;
     if !text.contains("\n  files:\n") {
-        bail!(t!("a lista mudou de formato"));
+        bail!(t!("a lista veio em um formato inesperado"));
     }
     Ok(text)
 }

@@ -1,9 +1,9 @@
 {
   "game": "Bloodborne",
-  "console": "PS4",
+  "console": "PlayStation 4",
   "project": "bbport",
   "page": "https://github.com/deadinside28/bloodborne_pc",
-  "note": "Jogável, mas o projeto avisa que ninguém confirmou uma campanha inteira.",
+  "note": "Roda bem, mas o projeto avisa que ninguém confirmou uma campanha inteira.",
   "needs": "a cópia do seu PS4 com a atualização 1.09",
   "systems": ["windows", "linux"],
   "install": {

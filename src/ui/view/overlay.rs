@@ -152,7 +152,7 @@ impl Launcher {
                 }
                 Choice::Library => (t!("Ir para a biblioteca"), String::new()),
                 Choice::Close => match overlay.closing {
-                    _ if overlay.game.is_none() => (t!("Fechar o jogo"), t!("não achei a janela").into()),
+                    _ if overlay.game.is_none() => (t!("Fechar o jogo"), t!("janela não encontrada").into()),
                     Closing::No => (t!("Fechar o jogo"), String::new()),
                     Closing::Asked => (t!("Confirme para fechar"), t!("o que não foi salvo se perde").into()),
                     closing if closing.is_stuck() => (t!("Forçar o fechamento"), t!("ele não respondeu").into()),
