@@ -55,6 +55,7 @@ fn used() -> BTreeSet<String> {
     }
     let catalogue = recomps::all().iter().flat_map(|recomp| [&recomp.note, &recomp.needs]);
     keys.extend(catalogue.cloned());
+    keys.extend(recomps::all().iter().flat_map(recomps::Recomp::problems).cloned());
     tuning(&mut keys);
     keys
 }

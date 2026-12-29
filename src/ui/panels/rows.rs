@@ -63,6 +63,7 @@ impl Launcher {
                     Question::Reports => t!("Juntar em um arquivo"),
                     Question::RemoveHeat(_) => t!("Remover"),
                     Question::GridKey | Question::Pages => t!("Apagar"),
+                    Question::Recomp(_) => t!("Desinstalar"),
                     Question::Steam | Question::Epic | Question::Retro => t!("Desconectar"),
                 };
                 vec![row(t!("Cancelar"), ""), row(label, "")]

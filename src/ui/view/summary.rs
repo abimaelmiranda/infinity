@@ -82,6 +82,7 @@ impl Launcher {
             Phase::Stopped => t!("Parado em {percent}%", percent),
             Phase::Finishing => t!("Finalizando a instalação…").into(),
             Phase::Guided => t!("Siga o instalador do projeto, na outra janela").into(),
+            Phase::Building if percent > 0. && percent < 100. => t!("Montando o jogo: {percent}%", percent),
             Phase::Building => t!("Montando o jogo. Pode levar alguns minutos…").into(),
         };
         Some((text, download.fraction))

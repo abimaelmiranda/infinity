@@ -6,6 +6,7 @@ use crate::ui::{
         commands::{Command, Commands},
         emulators::count,
         explorer::Purpose,
+        question::Question,
         row,
     },
     plain,
@@ -14,6 +15,7 @@ use crate::ui::{
 use gpui::Window;
 use infinity::{
     language::{Language, translate},
+    model::Launch,
     package::Outcome,
     recomps::{self, Recomp},
     system, t, web,
@@ -30,6 +32,7 @@ pub enum Task {
     /// Mostra o jogo na biblioteca, pondo-o de volta se tiver saído.
     Library,
     Files,
+    Uninstall,
 }
 
 pub fn recomps_text() -> (String, String) {
@@ -93,7 +96,9 @@ impl Launcher {
         let root = self.recomps_root();
         let line = |recomp: &'static Recomp| {
             let mut detail = state(recomp).to_string();
-            if let Some((status, _)) = self.install_status(&transfer(recomp)) {
+            if self.transfers.removing(&transfer(recomp)) {
+                detail = t!("Desinstalando…").into();
+            } else if let Some((status, _)) = self.install_status(&transfer(recomp)) {
                 detail = status;
             } else if recomp.installed(&root).is_some() {
                 detail += t!(" · instalado");
@@ -123,7 +128,11 @@ impl Launcher {
     pub(super) fn recomp_commands(&self, recomp: &'static Recomp) -> Commands {
         let task = |task, row: Row| (Command::Recomp(task, recomp), row);
         let mut list = Vec::new();
+        if self.transfers.removing(&transfer(recomp)) {
+            list.push((Command::Info, row(t!("Desinstalando…"), "")));
+        }
         match (&recomp.install, recomp.installed(&self.recomps_root())) {
+            _ if self.transfers.removing(&transfer(recomp)) => {}
             _ if self.transfers.installing(&transfer(recomp)) => {
                 list.push(task(Task::Cancel, row(t!("Cancelar a instalação"), "")));
             }
@@ -131,6 +140,7 @@ impl Launcher {
                 list.push(task(Task::Library, row(t!("Ver na biblioteca"), "")));
                 list.push(task(Task::Install, row(t!("Procurar atualização"), installed.version)));
                 list.push(task(Task::Files, row(t!("Abrir a pasta"), "")));
+                list.push(task(Task::Uninstall, row(t!("Desinstalar"), "")));
             }
             (Some(recipe), None) => list.push(task(Task::Install, row(t!("Instalar"), recipe.effort().label()))),
             (None, _) => {}
@@ -169,7 +179,7 @@ impl Launcher {
     pub(super) fn run_recomp(&mut self, task: Task, recomp: &'static Recomp) {
         match task {
             Task::Show => self.panels.push(Panel::Recomp { recomp, selected: 0 }),
-            Task::Install if recomp.install.as_ref().is_some_and(|recipe| recipe.needs_file()) => {
+            Task::Install if self.asks_copy(recomp) => {
                 self.open_files(Purpose::Recomp(recomp));
             }
             Task::Install => self.install_recomp(recomp, None),
@@ -179,14 +189,20 @@ impl Launcher {
                 self.panels.close_drawers();
                 self.open_page(recomp.game_id());
             }
+            Task::Uninstall => self.ask(Question::Recomp(recomp), &recomp.game_id()),
             Task::Files => self.report(system::open(recomp.dir(&self.recomps_root()), "", None)),
         }
     }
 
-    /// `chosen` é o arquivo do jogo, para os projetos que o pedem já na instalação.
+    fn asks_copy(&self, recomp: &Recomp) -> bool {
+        let installed = recomp.installed(&self.recomps_root());
+        recomp.install.as_ref().is_some_and(|recipe| recipe.asks_copy(installed.as_ref()))
+    }
+
+    /// `chosen` é o arquivo ou a pasta do jogo, para os projetos que o pedem já na instalação.
     pub(super) fn install_recomp(&mut self, recomp: &'static Recomp, chosen: Option<PathBuf>) {
         // Dois jogos do mesmo programa dividem a pasta: um download por vez.
-        if self.transfers.installing(&transfer(recomp)) {
+        if self.transfers.installing(&transfer(recomp)) || self.transfers.removing(&transfer(recomp)) {
             return;
         }
         let root = self.recomps_root();
@@ -206,7 +222,7 @@ impl Launcher {
     pub fn recomp_installed(&mut self, recomp: &'static Recomp, result: Result<Outcome, String>) {
         self.transfers.finish(&transfer(recomp));
         let name = &recomp.game;
-        let asks = recomp.install.as_ref().is_some_and(|recipe| !recipe.needs_file());
+        let asks = recomp.install.as_ref().is_some_and(|recipe| !recipe.needs_copy());
         let text = match result {
             Ok(Outcome::Done) if self.shelve(recomp) && asks => {
                 t!("{name} está na biblioteca. Ao abrir, ele pede a sua cópia do jogo", name)
@@ -219,13 +235,65 @@ impl Launcher {
         self.notify_user(text);
     }
 
+    pub(super) fn can_uninstall(&self, recomp: &Recomp) -> bool {
+        let busy = self.transfers.installing(&transfer(recomp)) || self.transfers.removing(&transfer(recomp));
+        !busy && recomp.installed(&self.recomps_root()).is_some()
+    }
+
+    pub fn uninstall_recomp_text(&self, recomp: &Recomp) -> (String, String) {
+        let root = self.recomps_root();
+        let text = match recomp.outside(&root) {
+            Some(folder) => t!(
+                "O jogo sai do Infinity, mas os arquivos continuam em {path}, a pasta que o instalador do projeto criou.",
+                path = folder.display()
+            ),
+            None => t!(
+                "A pasta {path} é apagada com tudo o que está nela, inclusive saves, e o jogo sai da biblioteca. O seu arquivo original do jogo, em outra pasta, não é tocado.",
+                path = recomp.dir(&root).display()
+            ),
+        };
+        // O mesmo programa pode trazer mais de um jogo, e todos saem juntos.
+        let names: Vec<_> = recomps::in_library(&recomp.game_id()).map(|one| one.game.as_str()).collect();
+        (t!("Desinstalar {name}?", name = names.join(t!(" e "))), text)
+    }
+
+    pub(super) fn uninstall_recomp(&mut self, recomp: &'static Recomp) {
+        if self.running.as_ref().is_some_and(|running| running.id == recomp.game_id()) {
+            return self.notify_user(t!("Feche {title} antes de desinstalar", title = recomp.game));
+        }
+        if !self.can_uninstall(recomp) {
+            return;
+        }
+        self.transfers.begin_removal(&transfer(recomp));
+        let root = self.recomps_root();
+        self.background(move |_, tx| {
+            _ = tx.send_blocking(Msg::RecompRemoved(recomp, plain(recomp.uninstall(&root))));
+        });
+    }
+
+    pub fn recomp_removed(&mut self, recomp: &'static Recomp, result: Result<(), String>) {
+        self.transfers.end_removal(&transfer(recomp));
+        if let Err(problem) = result {
+            return self.notify_user(format!("{}: {problem}", recomp.game));
+        }
+        self.library.games.retain(|game| game.id != recomp.game_id());
+        self.dirty = true;
+        self.reorder(None);
+        self.notify_user(t!("{name} foi desinstalado", name = recomp.game));
+    }
+
     /// Põe na biblioteca o que foi instalado. `false` quando já estava lá.
     fn shelve(&mut self, recomp: &Recomp) -> bool {
         let id = recomp.game_id();
-        if self.library.get(&id).is_some() {
+        let Some(game) = recomp.game(&self.recomps_root()) else { return false };
+        if let Some(old) = self.library.get_mut(&id) {
+            // Uma versão nova pode abrir por outro programa. Os argumentos podem ser da pessoa, e ficam.
+            if let (Launch::Exe { path: old, .. }, Launch::Exe { path, .. }) = (&mut old.launch, game.launch) {
+                self.dirty |= *old != path;
+                *old = path;
+            }
             return false;
         }
-        let Some(game) = recomp.game(&self.recomps_root()) else { return false };
         self.library.games.push(game);
         self.dirty = true;
         self.reorder(None);

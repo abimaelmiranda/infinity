@@ -184,14 +184,19 @@ know stays as it is. The emulator has to be closed, because it rewrites the file
 
 ## Recompilations
 
-Menu > Recompilations lists console games the community has rebuilt as PC programs, with no emulator,
-grouped by console. Each one shows what it needs from your copy of the game, which systems it works on and the official page. No game is distributed.
+Menu > Recompilations lists console games the community has rebuilt as PC programs, with no emulator, grouped
+by console. Each one shows what it needs from your copy of the game, which systems it works on and the official page. No
+game is distributed.
 
 **Install** downloads the latest version from the official project, checks the SHA-256 published by GitHub and puts the
 game in the library. It is kept in `Recomps`, in the PC's first `Games` or `Jogos` folder, or in another one you choose,
 and updating keeps what the game wrote there. Most ask for your copy when first opened; some ask for it while
-installing. inFAMOUS opens the project's own installer, which downloads Microsoft tools and may ask Windows for
+installing, like inFAMOUS 2, which is built right there, and God of War III, which opens already set up. The first
+inFAMOUS opens the project's own installer, which downloads Microsoft tools and may ask Windows for
 permission; when it finishes, the game joins the library.
+
+**Uninstall**, in the project's menu or in the game's options, asks for confirmation and deletes its folder, with any
+saves in it. The game leaves the library. inFAMOUS lives outside that folder, so its files stay on the PC.
 
 The ratings follow the idea of RPCS3's list. **Playable** requires proof that someone reached the end, which the screen
 opens: the project says so, a player reported it or there is a campaign record made on the port itself. **Ingame** is

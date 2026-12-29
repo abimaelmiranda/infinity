@@ -4,12 +4,13 @@ use crate::ui::{
     panels::{
         commands::{Command, Commands},
         edit::Edit,
+        recomps::Task,
         row,
     },
 };
 use infinity::{
     model::{Launch, Source},
-    saves,
+    recomps, saves,
     settings::{CounterStyle, Sort},
     system::overlay,
     t,
@@ -93,6 +94,9 @@ impl Launcher {
             } else if self.transfers.download(id).is_some() {
                 list.push((Command::Uninstall, row(t!("Cancelar instalação"), game.source.label())));
             }
+        }
+        if let Some(recomp) = recomps::in_library(id).next().filter(|recomp| self.can_uninstall(recomp)) {
+            list.push((Command::Recomp(Task::Uninstall, recomp), row(t!("Desinstalar"), "")));
         }
         // Um jogo que ainda está na pasta do console voltaria na próxima procura.
         if game.source == Source::Manual && !(game.is_rom() && game.installed) {

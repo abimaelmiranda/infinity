@@ -6,11 +6,29 @@
   "page": "https://github.com/FelipePrado0/SpartanPort",
   "proof": "https://github.com/FelipePrado0/SpartanPort/issues/1512",
   "note": "Um jogador relatou ter ido do começo ao fim sem travar.",
-  "needs": "a cópia da versão remasterizada, do seu PS4",
-  "systems": ["windows", "linux"],
+  "needs": "a cópia da versão remasterizada, do seu PS4, já extraída em uma pasta",
+  "systems": [
+    "windows",
+    "linux"
+  ],
   "install": {
     "steps": [
-      { "do": "download", "package": "spartanport-windows" }
+      {
+        "do": "download",
+        "package": "spartanport-windows"
+      },
+      {
+        "do": "settings",
+        "file": "settings.json",
+        "set": {
+          "game_dir": "{jogo}"
+        }
+      }
+    ],
+    "folder": [
+      "eboot.bin",
+      "sce_module/libc.prx",
+      "sce_module/libSceFios2.prx"
     ],
     "program": "SpartanPort.exe"
   },

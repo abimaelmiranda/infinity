@@ -193,6 +193,10 @@ impl Launcher {
                 if confirmed {
                     match what {
                         Question::Game => self.panels.clear(),
+                        // Pedido na biblioteca: o jogo sai dela, e as telas dele também.
+                        Question::Recomp(_) if !matches!(self.panels.last(), Some(Panel::Recomp { .. })) => {
+                            self.panels.clear();
+                        }
                         Question::Files | Question::Power(_) => self.panels.close_drawers(),
                         _ => {}
                     }

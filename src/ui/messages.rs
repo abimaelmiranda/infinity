@@ -105,6 +105,7 @@ pub enum Msg {
     DetailsFound(String, Vec<media::Details>, Option<String>),
     KeySaved(Result<(), String>),
     EmulatorInstalled(&'static System, Result<Outcome, String>),
+    RecompRemoved(&'static Recomp, Result<(), String>),
     RecompInstalled(&'static Recomp, Result<Outcome, String>),
     /// Jogos na pasta de um console, se ela abriu, e se foi o jogador que pediu a procura.
     Roms(&'static System, Option<Vec<Game>>, bool),
@@ -196,6 +197,7 @@ impl Launcher {
             Msg::KeySaved(result) => self.key_saved(result),
             Msg::EmulatorInstalled(system, result) => self.emulator_installed(system, result),
             Msg::RecompInstalled(recomp, result) => self.recomp_installed(recomp, result),
+            Msg::RecompRemoved(recomp, result) => self.recomp_removed(recomp, result),
             Msg::Roms(system, found, asked) => self.roms_found(system, found, asked),
             Msg::Achievements(epoch, result) => self.achievements_found(epoch, result),
             Msg::Web(message) => self.web_answered(message, window, cx),

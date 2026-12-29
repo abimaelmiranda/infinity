@@ -1,13 +1,17 @@
 //! O que só acontece depois de uma confirmação.
 use crate::ui::{Launcher, Msg, panels::Panel, plain};
 use gpui::{Context, Window};
-use infinity::{epic, model::Source, retro, settings::CounterPlace, sgdb, steam, system::power::Power, t, web};
+use infinity::{
+    epic, model::Source, recomps::Recomp, retro, settings::CounterPlace, sgdb, steam, system::power::Power, t, web,
+};
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Question {
     Game,
     /// Os arquivos do jogo no disco.
     Files,
+    /// Os arquivos de uma recompilação.
+    Recomp(&'static Recomp),
     Steam,
     Epic,
     Retro,
@@ -48,6 +52,7 @@ impl Launcher {
                 return;
             }
             Question::Files => return self.uninstall(id),
+            Question::Recomp(recomp) => return self.uninstall_recomp(recomp),
             Question::Power(power) => return self.apply_power(power),
             Question::AddHeat => return self.add_heat(),
             Question::Tool(source) => return self.add_tool(source),

@@ -18,7 +18,7 @@ pub enum Purpose {
     Firmware(&'static str),
     /// Onde um jogo salva.
     Saves(String),
-    /// O arquivo do jogo, para montar uma recompilação.
+    /// O arquivo ou a pasta do jogo, para montar uma recompilação.
     Recomp(&'static Recomp),
     /// Onde os emuladores ficam.
     Emulators,
@@ -50,10 +50,13 @@ impl Purpose {
 
     /// A primeira linha é "usar esta pasta".
     pub fn accepts_folder(&self, trail: &[PathBuf]) -> bool {
-        let folders = matches!(
-            self,
-            Purpose::Folder | Purpose::Roms(_) | Purpose::Saves(_) | Purpose::Emulators | Purpose::Recomps
-        );
+        let folders = match self {
+            Purpose::Recomp(recomp) => recomp.install.as_ref().is_some_and(|recipe| recipe.folder.is_some()),
+            _ => matches!(
+                self,
+                Purpose::Folder | Purpose::Roms(_) | Purpose::Saves(_) | Purpose::Emulators | Purpose::Recomps
+            ),
+        };
         folders && !trail.is_empty()
     }
 }
@@ -137,6 +140,10 @@ impl Launcher {
                 Purpose::Emulators => {
                     self.panels.pop();
                     self.choose_emulators_folder(folder);
+                }
+                Purpose::Recomp(recomp) => {
+                    self.panels.pop();
+                    self.install_recomp(recomp, Some(folder));
                 }
                 Purpose::Recomps => {
                     self.panels.pop();

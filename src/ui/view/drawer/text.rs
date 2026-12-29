@@ -80,6 +80,7 @@ impl Launcher {
                 let how = notice(Notice::Uninstall);
                 (t!("Desinstalar {name}?", name = name(id)), t!("{how} O jogo continua na biblioteca.", how))
             }
+            Panel::Confirm { what: Question::Recomp(recomp), .. } => self.uninstall_recomp_text(recomp),
             Panel::Confirm { what: Question::GridKey, .. } => {
                 (t!("Apagar a chave do SteamGridDB?").into(), t!("A busca continua, pela página pública do site.").into())
             }

@@ -152,14 +152,23 @@ todos em um só, de uns 3 KB, dentro do executável. Copie um dos arquivos e tro
 | `download` | baixa o .zip da última versão que tenha `package` no nome, confere e abre na pasta do jogo; `sha256` é para versões antigas, em que o GitHub não informa um, e `beta` aceita versões de teste |
 | `setup` | baixa o instalador .exe do projeto, abre e espera a pessoa terminar; `into` é a pasta que ele sugere, a partir da pasta pessoal |
 | `copy` | copia o arquivo que a pessoa escolheu para `to` |
+| `settings` | escreve os valores de `set` no `file` .json de ajustes do projeto, sem tocar nos outros |
 | `run` | roda um programa ou script `.ps1` que veio no pacote e espera; o que ele escreve fica em `instalacao.log` |
 
 `file` são as extensões do arquivo que a pessoa escolhe, e `{jogo}` é o caminho dele. `program` e `args` abrem o jogo.
-Os caminhos partem da pasta do jogo e não saem dela. O trabalho mostrado na tela ("um toque", "pede o arquivo do jogo",
-"abre o instalador do projeto") vem dos passos. `shares` aponta outro jogo que já vem no mesmo programa. Para conferir
-se as receitas ainda acham os pacotes:
+Os caminhos partem da pasta do jogo e não saem dela. O trabalho mostrado na tela ("um toque", "pede a sua cópia do
+jogo", "abre o instalador do projeto") vem dos passos. `shares` aponta outro jogo que já vem no mesmo programa.
+
+`folder` aceita uma pasta como cópia do jogo e lista os arquivos que ela precisa ter; uma lista vazia aceita qualquer
+uma. Quando `run` tem `problems`, o programa deve contar o que faz em linhas de JSON: `fraction`, de 0 a 1, move a
+barra, e cada `error` mostra o texto escrito ali. `again` são os argumentos de uma atualização, quando o projeto guarda
+a cópia e não precisa que ela seja escolhida de novo.
+
+Para conferir se uma receita ainda acha o pacote. Com `todos`, confere o catálogo inteiro e gasta boa parte das 60
+consultas por hora que o GitHub aceita, as mesmas que o Infinity aberto usa:
 
 ```powershell
+$env:INFINITY_RECOMPS = "mario-64"
 cargo test --lib as_receitas_acham_o_pacote -- --ignored --nocapture
 ```
 

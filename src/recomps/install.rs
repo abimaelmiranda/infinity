@@ -1,7 +1,9 @@
 //! Executa a receita de um projeto e descreve o jogo para a biblioteca.
 use super::{
-    Recomp, programs,
+    Recomp,
+    programs::{self, Speech},
     recipe::{CHOSEN, Effort, Recipe, Step},
+    settings,
 };
 use crate::{
     download::{Download, Phase},
@@ -33,7 +35,7 @@ pub fn root(settings: &Settings, storage: &Storage) -> PathBuf {
 
 impl Recomp {
     /// Dois jogos do mesmo programa dividem a pasta.
-    fn folder(&self) -> &str {
+    pub(super) fn folder(&self) -> &str {
         self.shares.as_deref().unwrap_or(&self.id)
     }
 
@@ -93,15 +95,42 @@ impl Recomp {
         notify: &mut dyn FnMut(Download),
         find: &dyn Fn(&Wanted) -> Result<Package>,
     ) -> Result<Outcome> {
+        if let Some(problem) = chosen.and_then(|chosen| recipe.refuses(chosen)) {
+            bail!(problem);
+        }
         let dir = self.dir(root);
-        let is_new = !dir.exists();
+        // Uma instalação que já funcionava continua como estava.
+        let is_new = is_blank(&dir);
+        let result = self.take_steps(recipe, root, chosen, cancel, notify, find);
+        // O instalador do próprio projeto pode continuar aberto depois de uma falha.
+        let guided = recipe.steps.iter().any(|step| matches!(step, Step::Setup { .. }));
+        match &result {
+            Ok(Outcome::Cancelled) if is_new => clear(&dir, false),
+            Err(_) if is_new && !guided => clear(&dir, true),
+            _ => {}
+        }
+        result
+    }
+
+    fn take_steps(
+        &self,
+        recipe: &Recipe,
+        root: &Path,
+        chosen: Option<&Path>,
+        cancel: &AtomicBool,
+        notify: &mut dyn FnMut(Download),
+        find: &dyn Fn(&Wanted) -> Result<Package>,
+    ) -> Result<Outcome> {
+        let dir = self.dir(root);
+        let before = self.installed(root);
+        let updates = before.as_ref().is_some_and(|before| !recipe.asks_copy(Some(before)));
         let mut installed = None;
         for step in &recipe.steps {
             let done = match step {
                 Step::Download { package, sha256, beta } => {
                     let wanted = Wanted { part: package, end: ".zip", sha256: sha256.as_deref(), beta: *beta };
                     let package = find(&wanted)?;
-                    if self.installed(root).is_some_and(|old| old.version == package.version) {
+                    if before.as_ref().is_some_and(|old| old.version == package.version && !recipe.is_stale(old)) {
                         return Ok(Outcome::Current);
                     }
                     // O que ainda vai ser montado só dá para conferir no fim.
@@ -116,7 +145,7 @@ impl Recomp {
                 }
                 Step::Setup { package, into } => {
                     let package = find(&Wanted { part: package, end: ".exe", sha256: None, beta: false })?;
-                    if self.installed(root).is_some_and(|old| old.version == package.version) {
+                    if before.as_ref().is_some_and(|old| old.version == package.version) {
                         return Ok(Outcome::Current);
                     }
                     fs::create_dir_all(&dir)?;
@@ -129,6 +158,12 @@ impl Recomp {
                         programs::guide(&setup, cancel)?
                     }
                 }
+                // Já está no lugar desde a primeira vez.
+                Step::Copy { .. } | Step::Settings { .. } if updates && chosen.is_none() => true,
+                Step::Settings { file, set } => {
+                    settings::write(&dir.join(file), set, chosen)?;
+                    true
+                }
                 Step::Copy { to } => {
                     let target = dir.join(to);
                     fs::create_dir_all(target.parent().expect("dentro da pasta do projeto"))?;
@@ -136,17 +171,18 @@ impl Recomp {
                         .context(t!("não foi possível copiar o arquivo do jogo"))?;
                     true
                 }
-                Step::Run { program, args } => {
-                    notify(Download { phase: Phase::Building, fraction: 1., ..Download::default() });
+                Step::Run { program, args, again, problems } => {
+                    let building = |fraction| Download { phase: Phase::Building, fraction, ..Download::default() };
+                    let args = again.as_ref().filter(|_| updates && chosen.is_none()).unwrap_or(args);
                     let args = args.iter().map(|arg| fill(arg, chosen)).collect::<Result<Vec<_>>>()?;
-                    programs::run(&dir, program, &args, cancel)?
+                    // Quem não conta o andamento fica com a barra cheia, para não parecer parado no zero.
+                    notify(building(if problems.is_some() { 0. } else { 1. }));
+                    let mut progress = |fraction| notify(building(fraction));
+                    let speech = problems.as_ref().map(|problems| Speech { problems, progress: &mut progress });
+                    programs::run(&dir, program, &args, speech, cancel)?
                 }
             };
             if !done {
-                // Uma instalação que já funcionava continua como estava.
-                if is_new {
-                    _ = fs::remove_dir_all(&dir);
-                }
                 return Ok(Outcome::Cancelled);
             }
         }
@@ -160,7 +196,23 @@ impl Recomp {
     }
 }
 
-fn fill(arg: &str, chosen: Option<&Path>) -> Result<String> {
+/// Nada instalado ali: no máximo, o registro de uma tentativa que falhou.
+fn is_blank(dir: &Path) -> bool {
+    fs::read_dir(dir)
+        .map_or(true, |mut files| files.all(|file| file.is_ok_and(|file| file.file_name() == programs::LOG)))
+}
+
+/// Tira o que uma instalação que não terminou deixou, e pode ser muita coisa. O registro conta por que ela falhou.
+fn clear(dir: &Path, keep_log: bool) {
+    let log = dir.join(programs::LOG);
+    let text = fs::read(&log).ok().filter(|_| keep_log);
+    _ = fs::remove_dir_all(dir);
+    if let Some(text) = text {
+        _ = fs::create_dir_all(dir).and_then(|()| fs::write(log, text));
+    }
+}
+
+pub(super) fn fill(arg: &str, chosen: Option<&Path>) -> Result<String> {
     if !arg.contains(CHOSEN) {
         return Ok(arg.into());
     }
@@ -226,6 +278,35 @@ mod tests {
     }
 
     #[test]
+    fn atualizar_usa_a_copia_guardada() {
+        let dir = tempfile::tempdir().unwrap();
+        let chosen = dir.path().join("jogo");
+        fs::create_dir(&chosen).unwrap();
+        let recomp = recomp(
+            r#"{ "steps": [
+                { "do": "download", "package": "Win64" },
+                { "do": "settings", "file": "ajustes.json", "set": { "pasta": "{jogo}" } },
+                { "do": "run", "program": "extrai.exe", "args": ["/c", "copy extrai.exe pronto.exe"],
+                  "again": ["/c", "echo de novo> vez.txt"] }
+            ], "folder": ["eboot.bin"], "program": "pronto.exe" }"#,
+        );
+        let error = follow(&recomp, dir.path(), Some(&chosen), "1", false).unwrap_err();
+        assert!(error.to_string().contains("eboot.bin") && !recomp.dir(dir.path()).exists(), "recusa antes de baixar");
+        fs::write(chosen.join("eboot.bin"), "a").unwrap();
+        assert_eq!(follow(&recomp, dir.path(), Some(&chosen), "1", false).unwrap(), Outcome::Done);
+        let home = recomp.dir(dir.path());
+        assert!(
+            fs::read_to_string(home.join("ajustes.json")).unwrap().contains("pasta") && !home.join("vez.txt").exists()
+        );
+        assert_eq!(follow(&recomp, dir.path(), None, "2", false).unwrap(), Outcome::Done);
+        assert!(home.join("vez.txt").exists());
+        // Uma receita antiga só baixava: a mesma versão ainda precisa ser montada.
+        Installed { version: "2".into(), program: "abre.exe".into() }.save(&home).unwrap();
+        assert_eq!(follow(&recomp, dir.path(), Some(&chosen), "2", false).unwrap(), Outcome::Done);
+        assert_eq!(recomp.installed(dir.path()).unwrap().program, Path::new("pronto.exe"));
+    }
+
+    #[test]
     fn passo_que_falha_nao_conta_como_instalado() {
         let dir = tempfile::tempdir().unwrap();
         let recomp = recomp(
@@ -237,6 +318,13 @@ mod tests {
         assert!(follow(&recomp, dir.path(), None, "1", false).unwrap_err().to_string().contains(programs::LOG));
         assert!(recomp.installed(dir.path()).is_none());
         assert!(fs::read_to_string(recomp.dir(dir.path()).join(programs::LOG)).unwrap().contains("disco errado"));
+        assert_eq!(fs::read_dir(recomp.dir(dir.path())).unwrap().count(), 1, "só o registro fica");
+        assert!(follow(&recomp, dir.path(), None, "1", false).is_err());
+        assert_eq!(fs::read_dir(recomp.dir(dir.path())).unwrap().count(), 1, "e a nova tentativa também limpa");
+        // O que já estava na pasta não é desta instalação.
+        fs::write(recomp.dir(dir.path()).join("save.bin"), "meu").unwrap();
+        assert!(follow(&recomp, dir.path(), None, "1", false).is_err());
+        assert!(recomp.dir(dir.path()).join("save.bin").is_file());
     }
 
     #[test]
@@ -249,7 +337,7 @@ mod tests {
         let cmd = Path::new(&std::env::var_os("SystemRoot").unwrap()).join("System32/cmd.exe");
         fs::copy(cmd, dir.path().join("extrai.exe")).unwrap();
         let started = std::time::Instant::now();
-        assert!(!programs::run(dir.path(), "extrai.exe", &command, &AtomicBool::new(true)).unwrap());
+        assert!(!programs::run(dir.path(), "extrai.exe", &command, None, &AtomicBool::new(true)).unwrap());
         assert!(started.elapsed().as_secs() < 10, "o ping levaria 30 segundos");
     }
 
@@ -291,29 +379,35 @@ mod tests {
         fs::write(dir.path().join("setup.ps1"), script).unwrap();
         let iso = r"D:\Meus jogos\Ratchet & Clank (Europe) (En,Fr) 100%.iso";
         let args = ["-Console".into(), "-Iso".into(), iso.into()];
-        assert!(programs::run(dir.path(), "setup.ps1", &args, &AtomicBool::new(false)).unwrap());
+        assert!(programs::run(dir.path(), "setup.ps1", &args, None, &AtomicBool::new(false)).unwrap());
         assert_eq!(fs::read_to_string(dir.path().join("saida.txt")).unwrap().trim(), iso);
         fs::write(dir.path().join("setup.ps1"), "exit 1").unwrap();
-        assert!(programs::run(dir.path(), "setup.ps1", &[], &AtomicBool::new(false)).is_err());
+        assert!(programs::run(dir.path(), "setup.ps1", &[], None, &AtomicBool::new(false)).is_err());
     }
 
-    /// Instala os projetos de `INFINITY_RECOMPS`, separados por vírgula, na pasta de `INFINITY_RECOMPS_DIR`.
+    /// Instala os projetos de `INFINITY_RECOMPS`, separados por vírgula, na pasta de `INFINITY_RECOMPS_DIR`. Os que pedem
+    /// a cópia do jogo usam a de `INFINITY_RECOMPS_COPY`.
     #[test]
     #[ignore = "baixa os pacotes de verdade"]
     fn instala_de_verdade() {
         let root = PathBuf::from(std::env::var_os("INFINITY_RECOMPS_DIR").expect("diga a pasta"));
+        let copy = std::env::var_os("INFINITY_RECOMPS_COPY").map(PathBuf::from);
         for id in std::env::var("INFINITY_RECOMPS").expect("diga os projetos").split(',') {
             let recomp = all().iter().find(|recomp| recomp.id == id).expect("projeto do catálogo");
-            let outcome = recomp.install(&root, None, &AtomicBool::new(false), &mut |_| {}).unwrap();
+            let outcome = recomp.install(&root, copy.as_deref(), &AtomicBool::new(false), &mut |_| {}).unwrap();
             println!("{id}: {outcome:?}, {}", recomp.installed(&root).unwrap().version);
         }
     }
 
-    /// Consulta os projetos de verdade, sem baixar os pacotes.
+    /// Consulta os projetos de `INFINITY_RECOMPS`, separados por vírgula, sem baixar os pacotes; `todos` confere o
+    /// catálogo inteiro. O GitHub só aceita 60 consultas por hora, e o Infinity aberto neste PC usa a mesma cota.
     #[test]
     #[ignore = "precisa de internet"]
     fn as_receitas_acham_o_pacote() {
-        for recomp in all() {
+        let wanted = std::env::var("INFINITY_RECOMPS").expect("diga os projetos, ou `todos`");
+        let asked = |recomp: &&Recomp| wanted == "todos" || wanted.split(',').any(|id| id == recomp.id);
+        // Quem divide o programa com outro tem a mesma receita.
+        for recomp in all().iter().filter(asked).filter(|recomp| recomp.shares.is_none()) {
             let Some(recipe) = &recomp.install else { continue };
             let repository = recomp.page.strip_prefix("https://github.com/").unwrap();
             for step in &recipe.steps {
@@ -322,7 +416,7 @@ mod tests {
                         Wanted { part: package, end: ".zip", sha256: sha256.as_deref(), beta: *beta }
                     }
                     Step::Setup { package, .. } => Wanted { part: package, end: ".exe", sha256: None, beta: false },
-                    Step::Copy { .. } | Step::Run { .. } => continue,
+                    Step::Copy { .. } | Step::Settings { .. } | Step::Run { .. } => continue,
                 };
                 let found = release::github(repository, &wanted).unwrap();
                 println!("{}: {:?}", recomp.game, found.map(|found| (found.version, found.file)));

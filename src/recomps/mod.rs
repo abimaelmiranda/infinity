@@ -4,6 +4,8 @@
 mod install;
 mod programs;
 mod recipe;
+mod remove;
+mod settings;
 
 pub use install::root;
 pub use recipe::{Effort, Recipe};
@@ -57,6 +59,16 @@ impl Platform {
 }
 
 impl Recomp {
+    #[cfg(test)]
+    /// Os textos de erro da receita, que também são traduzidos.
+    pub(crate) fn problems(&self) -> impl Iterator<Item = &String> {
+        let steps = self.install.iter().flat_map(|recipe| &recipe.steps);
+        steps.flat_map(|step| match step {
+            recipe::Step::Run { problems: Some(problems), .. } => problems.values().collect(),
+            _ => Vec::new(),
+        })
+    }
+
     /// Tem prova de que alguém terminou o jogo.
     pub fn is_completable(&self) -> bool {
         self.proof.is_some()
@@ -79,6 +91,11 @@ pub fn consoles() -> Vec<&'static str> {
 /// Os projetos de um console, na ordem de `all`.
 pub fn of(console: &str) -> impl Iterator<Item = &'static Recomp> {
     all().iter().filter(move |recomp| recomp.console == console)
+}
+
+/// Os projetos que são este jogo da biblioteca: mais de um quando o mesmo programa traz vários.
+pub fn in_library(id: &str) -> impl Iterator<Item = &'static Recomp> {
+    all().iter().filter(move |recomp| recomp.game_id() == id)
 }
 
 fn unpack(packed: &[u8]) -> anyhow::Result<Vec<Recomp>> {

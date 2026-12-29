@@ -187,9 +187,13 @@ oficial. Nenhum jogo é distribuído.
 
 **Instalar** baixa a última versão do projeto oficial, confere o SHA-256 publicado pelo GitHub e põe o jogo na
 biblioteca. Fica em `Recomps`, na primeira pasta `Games` ou `Jogos` do PC, ou em outra escolhida, e atualizar mantém o
-que o jogo gravou ali. A maioria pede a sua cópia ao abrir pela primeira vez; alguns a pedem já na instalação. O
+que o jogo gravou ali. A maioria pede a sua cópia ao abrir pela primeira vez; alguns a pedem já na instalação, como o
+inFAMOUS 2, que é montado ali mesmo, e o God of War III, que já abre configurado. O primeiro
 inFAMOUS abre o instalador do próprio projeto, que baixa ferramentas da Microsoft e pode pedir permissão ao Windows; ao
 terminar, o jogo entra na biblioteca.
+
+**Desinstalar**, no menu do projeto ou nas opções do jogo, pede confirmação e apaga a pasta dele, com os saves que
+estiverem nela. O jogo sai da biblioteca. O inFAMOUS fica fora dessa pasta, então os arquivos dele continuam no PC.
 
 A classificação segue a ideia da lista do RPCS3. **Jogável** exige uma prova de que alguém foi até o fim, que a tela
 abre: o projeto diz, um jogador relatou ou há um recorde da campanha feito no próprio port. **Entra no jogo** é o resto:

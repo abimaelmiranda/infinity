@@ -158,14 +158,24 @@ Without `proof`, it shows up as "Ingame". Update `checked` with the day you chec
 | `download` | downloads the .zip from the latest version with `package` in its name, checks it and opens it in the game's folder; `sha256` is for old versions, for which GitHub doesn't give one, and `beta` accepts test versions |
 | `setup` | downloads the project's .exe installer, opens it and waits for the person to finish; `into` is the folder it suggests, relative to the user folder |
 | `copy` | copies the file the person chose to `to` |
+| `settings` | writes the values in `set` to the project's .json `file`, leaving the others alone |
 | `run` | runs a program or `.ps1` script that came in the package and waits; what it writes goes to `instalacao.log` |
 
 `file` lists the extensions of the file the person chooses, and `{jogo}` is its path. `program` and `args` open the
-game. Paths start from the game's folder and never leave it. The effort shown on screen ("one tap", "asks for the game
-file", "opens the project installer") comes from the steps. `shares` points to another game that already comes in the
-same program. To check that the recipes still find their packages:
+game. Paths start from the game's folder and never leave it. The effort shown on screen ("one tap", "asks for your
+copy of the game", "opens the project installer") comes from the steps. `shares` points to another game that already comes in the
+same program.
+
+`folder` accepts a folder as the copy of the game and lists the files it must have; an empty list accepts any. When
+`run` has `problems`, the program is expected to report in lines of JSON: `fraction`, from 0 to 1, moves the bar, and
+each `error` shows the text written there. `again` has the arguments for an update, when the project keeps the copy and
+doesn't need it chosen again.
+
+To check that a recipe still finds its package. With `todos`, it checks the whole catalogue and uses up much of the 60
+requests per hour GitHub accepts, the same ones a running Infinity uses:
 
 ```powershell
+$env:INFINITY_RECOMPS = "mario-64"
 cargo test --lib as_receitas_acham_o_pacote -- --ignored --nocapture
 ```
 

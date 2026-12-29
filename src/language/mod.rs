@@ -111,6 +111,11 @@ pub fn translate(text: &'static str) -> &'static str {
     Language::active().texts().and_then(|texts| texts.get(text)).copied().unwrap_or(text)
 }
 
+/// Como `translate`, para um texto que não vive para sempre.
+pub fn translated(text: &str) -> String {
+    Language::active().texts().and_then(|texts| texts.get(text)).copied().unwrap_or(text).into()
+}
+
 /// Texto que a pessoa lê: `t!("Jogar")` ou, com valores, `t!("Baixando {percent}%", percent)`. Um valor que não é uma
 /// variável ganha nome: `t!("Faltam {count}", count = list.len())`.
 #[macro_export]
