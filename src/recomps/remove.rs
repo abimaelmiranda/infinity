@@ -3,9 +3,13 @@ use super::Recomp;
 use crate::t;
 use anyhow::{Context, Result, bail};
 use std::{
-    fs,
+    fs, io,
     path::{Path, PathBuf},
+    time::{Duration, Instant},
 };
+
+/// O antivírus, ou o jogo que acabou de fechar, ainda pode segurar um arquivo por um instante.
+const PATIENCE: Duration = Duration::from_secs(if cfg!(test) { 2 } else { 8 });
 
 impl Recomp {
     /// Onde o jogo está, quando foi o instalador do projeto que escolheu a pasta. Essa o app não apaga.
@@ -24,11 +28,26 @@ impl Recomp {
         // Mudar o nome falha com o jogo aberto, e assim ele nunca fica apagado pela metade.
         let doomed = root.join(format!(".apagando-{}", self.folder()));
         if doomed.exists() {
-            fs::remove_dir_all(&doomed)
+            insist(|| fs::remove_dir_all(&doomed))
                 .with_context(|| t!("não foi possível apagar {path}", path = doomed.display()))?;
         }
-        fs::rename(&dir, &doomed).context(t!("a pasta do jogo está em uso; feche o jogo e tente de novo"))?;
-        fs::remove_dir_all(&doomed).with_context(|| t!("não foi possível apagar {path}", path = doomed.display()))
+        insist(|| fs::rename(&dir, &doomed))
+            .context(t!("a pasta do jogo está em uso; feche o jogo e tente de novo"))?;
+        insist(|| fs::remove_dir_all(&doomed))
+            .with_context(|| t!("não foi possível apagar {path}", path = doomed.display()))
+    }
+}
+
+/// Repete até dar certo ou acabar a paciência.
+fn insist(action: impl Fn() -> io::Result<()>) -> io::Result<()> {
+    let start = Instant::now();
+    loop {
+        match action() {
+            Err(error) if error.kind() != io::ErrorKind::NotFound && start.elapsed() < PATIENCE => {
+                std::thread::sleep(Duration::from_millis(250));
+            }
+            result => return result,
+        }
     }
 }
 
@@ -56,6 +75,23 @@ mod tests {
         let left: Vec<_> = fs::read_dir(root.path()).unwrap().map(|entry| entry.unwrap().file_name()).collect();
         assert_eq!(left, ["outro"]);
         assert!(recomp.uninstall(root.path()).is_err(), "não está mais lá");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn espera_quem_ainda_segura_um_arquivo() {
+        let root = tempfile::tempdir().unwrap();
+        let recomp = installed(root.path(), "jogo.exe".into());
+        let held = fs::File::open(recomp.dir(root.path()).join("jogo.exe")).unwrap();
+        let aside = root.path().join("teste");
+        assert!(fs::rename(recomp.dir(root.path()), aside).is_err(), "o arquivo aberto prende a pasta");
+        let closing = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_secs(1));
+            drop(held);
+        });
+        recomp.uninstall(root.path()).unwrap();
+        closing.join().unwrap();
+        assert!(fs::read_dir(root.path()).unwrap().next().is_none());
     }
 
     #[test]

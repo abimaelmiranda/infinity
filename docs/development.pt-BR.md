@@ -95,6 +95,8 @@ As regras de organização e o vocabulário para quem vem de C# ou Java estão e
 - `src/saves`: a lista de onde os jogos salvam (`list.rs`), a procura no disco (`locate.rs`) e as cópias (`archive.rs`).
   `src/ui/panels/saves.rs` mostra e restaura.
 - `src/emulators`: catálogo, instalação, jogos e ajustes dos emuladores.
+- `src/tuning`: muda ajustes no arquivo de configuração de outro programa (INI, TOML ou JSON); para emuladores e
+  recompilações.
 - `src/recomps`: o catálogo de recompilações, que o `build.rs` monta com os arquivos de `assets/recomps`. `recipe.rs`
   são os passos que uma receita pode ter, e `install.rs` os executa.
 - `src/package`: baixar, conferir e abrir um pacote do GitHub, para emuladores e recompilações.
@@ -163,6 +165,13 @@ jogo", "abre o instalador do projeto") vem dos passos. `shares` aponta outro jog
 uma. Quando `run` tem `problems`, o programa deve contar o que faz em linhas de JSON: `fraction`, de 0 a 1, move a
 barra, e cada `error` mostra o texto escrito ali. `again` são os argumentos de uma atualização, quando o projeto guarda
 a cópia e não precisa que ela seja escolhida de novo.
+
+`launcher` é o programa, na mesma pasta, que abre a janela de opções do projeto.
+
+`tuning` são os ajustes rápidos. `file` parte da pasta do jogo ou, com `base`, de `roaming` (`%APPDATA%`) ou `local`
+(`%LOCALAPPDATA%`). `format` é `ini` (também para TOML), `compact` (`chave=valor`), `words` (`chave valor`) ou `json`, em
+que `section` é o caminho até o objeto. `needs_file` espera o projeto criar o arquivo. Cada opção lista os valores do
+arquivo e como aparecem na tela, que precisam de tradução. Confira os nomes e o padrão no código do projeto.
 
 Para conferir se uma receita ainda acha o pacote. Com `todos`, confere o catálogo inteiro e gasta boa parte das 60
 consultas por hora que o GitHub aceita, as mesmas que o Infinity aberto usa:

@@ -69,7 +69,7 @@ one; you can turn that off right there.
 ## Where games come from
 
 - **Steam**, without logging in: installed games, played games and play time, read from the local client.
-- **Steam**, logged in by QR code: the account's whole library.
+- **Steam**, logged in by QR code: the account's whole library. The session renews itself.
 - **Epic Games**, without logging in: games installed by the launcher. Logged in, inside the app: the whole library.
 - **Outside the stores**: Menu > Add game picks an executable or searches folders; you can also drag an `.exe` onto the
   window. The name is looked up on Steam, SteamGridDB and IGN, so a game that isn't on Steam gets a cover and a
@@ -191,12 +191,18 @@ game is distributed.
 **Install** downloads the latest version from the official project, checks the SHA-256 published by GitHub and puts the
 game in the library. It is kept in `Recomps`, in the PC's first `Games` or `Jogos` folder, or in another one you choose,
 and updating keeps what the game wrote there. Most ask for your copy when first opened; some ask for it while
-installing, like inFAMOUS 2, which is built right there, and God of War III, which opens already set up. The first
-inFAMOUS opens the project's own installer, which downloads Microsoft tools and may ask Windows for
+installing, like inFAMOUS 2, which is built right there, and God of War III and The Order: 1886, which open already set
+up. The first inFAMOUS opens the project's own installer, which downloads Microsoft tools and may ask Windows for
 permission; when it finishes, the game joins the library.
 
 **Uninstall**, in the project's menu or in the game's options, asks for confirmation and deletes its folder, with any
 saves in it. The game leaves the library. inFAMOUS lives outside that folder, so its files stay on the PC.
+
+**Recompilation options**, in the game's options, changes what matters most in each project without opening the game:
+display mode, resolution, frame limit and picture quality. The rest stays as it is. Some projects only create their
+settings file on the first run, and the app asks you to open the game first. In God of War III, The Order: 1886 and the
+first inFAMOUS, which open straight into the game, **All options** opens the project's own window. GoW Native PC, the
+first God of War, can only be adjusted in its own window.
 
 The ratings follow the idea of RPCS3's list. **Playable** requires proof that someone reached the end, which the screen
 opens: the project says so, a player reported it or there is a campaign record made on the port itself. **Ingame** is
@@ -204,9 +210,9 @@ the rest: it runs, but the ending hasn't been confirmed yet.
 
 ## Home button
 
-With a game opened by Infinity, the controller's Home button opens a panel on top of it: resume, volume, library, close,
-time played, clock, battery and downloads. With no game, it brings the library to the front. The panel is an ordinary
-window that injects nothing into the game; in exclusive full screen the game may minimize. The panel opens on
+With a game opened by Infinity, the controller's Home button opens a panel on top of it: resume, volume,
+performance counter, library, close, time played, clock, battery and downloads. With no game, it brings the library to
+the front. The panel is an ordinary window that injects nothing into the game; in exclusive full screen the game may minimize. The panel opens on
 the game's monitor.
 
 Some games read the controller even when they aren't in front, and only stop reacting along with the panel when paused.
@@ -221,7 +227,7 @@ needed.
 During the game, the Home panel shows the graphics card's temperature, usage, memory and power draw (NVIDIA, through the
 driver's NVML), CPU usage and memory, with a graph of the last minute. CPU temperature is optional, as explained below.
 Settings > Performance also has a counter in the corner of the screen, which takes no clicks and disappears when another
-program comes to the front. It shows just the FPS or the rows checked there: FPS, average, 1% low, frame time, the
+program comes to the front. The Home panel also turns it on and off without leaving the game. It shows just the FPS or the rows checked there: FPS, average, 1% low, frame time, the
 card's usage, temperature, memory, power and fan, CPU usage and temperature, memory and time.
 
 In safe mode, FPS comes from Windows' frame events (ETW), without entering the game. Windows only hands them to the

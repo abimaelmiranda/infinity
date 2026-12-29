@@ -49,5 +49,83 @@
     "folder": [],
     "program": "work/port/build/Infamous2Recomp.exe"
   },
+  "tuning": {
+    "file": "settings.ini",
+    "format": "compact",
+    "options": [
+      {
+        "key": "PS3RECOMP_VK_FULLSCREEN",
+        "label": "Tela cheia",
+        "about": "Ocupa a tela toda ou abre em uma janela.",
+        "default": "0",
+        "choices": [
+          ["0", "janela"], ["1", "tela cheia"]
+        ]
+      },
+      {
+        "key": "PS3RECOMP_RENDER_SCALE",
+        "label": "Resolução",
+        "about": "Quanto maior, mais nítido e mais pesado para a placa de vídeo.",
+        "default": "1.5",
+        "choices": [
+          ["1", "720p"], ["1.5", "1080p"], ["2", "1440p"], ["3", "4K"]
+        ]
+      },
+      {
+        "key": "PS3RECOMP_FPS_CAP",
+        "label": "Limite de quadros",
+        "about": "Quantas imagens por segundo o jogo pode mostrar.",
+        "default": "60",
+        "choices": [
+          ["30", "30"], ["60", "60"], ["72", "72"], ["120", "120"], ["144", "144"], ["0", "sem limite"]
+        ]
+      },
+      {
+        "key": "PS3RECOMP_VK_PRESENT",
+        "label": "Sincronizar com a tela",
+        "about": "Evita cortes na imagem, com um pouco mais de atraso.",
+        "default": "mailbox",
+        "choices": [
+          ["fifo", "ligado"], ["mailbox", "rápido"], ["immediate", "desligado"]
+        ]
+      },
+      {
+        "key": "PS3RECOMP_UPSCALE_MODE",
+        "label": "Ampliar a imagem",
+        "about": "Desenha menor e amplia: mais quadros, com menos nitidez.",
+        "default": "off",
+        "choices": [
+          ["off", "desligado"], ["quality", "alta"], ["balanced", "equilibrada"], ["performance", "baixa"]
+        ]
+      },
+      {
+        "key": "PS3RECOMP_AA",
+        "label": "Suavizar bordas",
+        "about": "Disfarça o serrilhado. É leve, mas embaça um pouco.",
+        "default": "smaa",
+        "choices": [
+          ["off", "desligado"], ["fxaa", "FXAA"], ["smaa", "SMAA"]
+        ]
+      },
+      {
+        "key": "PS3RECOMP_ANISO",
+        "label": "Nitidez ao longe",
+        "about": "Deixa o chão e as paredes nítidos a distância. Pesa pouco.",
+        "default": "16",
+        "choices": [
+          ["1", "desligada"], ["4", "4x"], ["8", "8x"], ["16", "16x"]
+        ]
+      },
+      {
+        "key": "PS3RECOMP_SHADOW_RES",
+        "label": "Sombras",
+        "about": "Sombras mais nítidas pesam para a placa de vídeo.",
+        "default": "2",
+        "choices": [
+          ["1", "original"], ["2", "altas"], ["4", "muito altas"]
+        ]
+      }
+    ]
+  },
   "checked": "2026-12-28"
 }

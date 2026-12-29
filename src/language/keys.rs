@@ -1,6 +1,6 @@
 //! Confere as traduções com o que o código usa: nada faltando, nada sobrando e os mesmos valores em cada texto.
 use super::Language;
-use crate::recomps;
+use crate::{emulators, recomps, tuning::Choice};
 use std::{
     collections::BTreeSet,
     fs,
@@ -56,21 +56,9 @@ fn used() -> BTreeSet<String> {
     let catalogue = recomps::all().iter().flat_map(|recomp| [&recomp.note, &recomp.needs]);
     keys.extend(catalogue.cloned());
     keys.extend(recomps::all().iter().flat_map(recomps::Recomp::problems).cloned());
-    tuning(&mut keys);
+    let lists = recomps::all().iter().filter_map(|recomp| recomp.tuning.as_ref()).chain(emulators::tuning::all());
+    keys.extend(lists.flat_map(|list| &list.options).flat_map(Choice::texts).cloned());
     keys
-}
-
-/// Os textos das listas de ajustes dos emuladores, que também vêm de arquivos.
-fn tuning(keys: &mut BTreeSet<String>) {
-    let folder = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/emulators/ajustes"));
-    for entry in fs::read_dir(folder).unwrap().flatten() {
-        let list: serde_json::Value = serde_json::from_str(&fs::read_to_string(entry.path()).unwrap()).unwrap();
-        for option in list["options"].as_array().unwrap() {
-            let choices = option["choices"].as_array().unwrap().iter().map(|choice| &choice[1]);
-            let texts = [&option["label"], &option["about"]].into_iter().chain(choices);
-            keys.extend(texts.map(|text| text.as_str().unwrap().to_string()));
-        }
-    }
 }
 
 fn values(text: &str) -> BTreeSet<&str> {

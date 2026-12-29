@@ -6,7 +6,9 @@ mod programs;
 mod recipe;
 mod remove;
 mod settings;
+mod tune;
 
+use crate::tuning::Tuning;
 pub use install::root;
 pub use recipe::{Effort, Recipe};
 use serde::Deserialize;
@@ -36,6 +38,8 @@ pub struct Recomp {
     pub systems: Vec<Platform>,
     /// `None` quando só dá para instalar pela página.
     pub install: Option<Recipe>,
+    /// O que dá para ajustar por aqui, sem abrir as janelas do projeto.
+    pub(crate) tuning: Option<Tuning>,
     /// O projeto que já traz este jogo no mesmo programa.
     shares: Option<String>,
     /// Dia em que estas informações foram conferidas, como 2026-12-28.
@@ -124,6 +128,7 @@ mod tests {
             assert!(!recomp.systems.is_empty(), "{game}");
             assert!(recomp.note.ends_with('.') && !recomp.needs.ends_with('.'), "{game}");
             assert_eq!(recomp.install.as_ref().and_then(Recipe::problem), None, "{game}");
+            assert_eq!(recomp.tuning.as_ref().and_then(Tuning::problem), None, "{game}");
             if let Some(other) = &recomp.shares {
                 let other = list.iter().find(|one| one.id == *other).unwrap();
                 assert_eq!((&other.page, &other.install), (&recomp.page, &recomp.install), "{game}");

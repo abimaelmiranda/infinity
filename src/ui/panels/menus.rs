@@ -95,6 +95,9 @@ impl Launcher {
                 list.push((Command::Uninstall, row(t!("Cancelar instalação"), game.source.label())));
             }
         }
+        if let Some(recomp) = recomps::in_library(id).find(|recomp| self.can_tune(recomp)) {
+            list.push((Command::Recomp(Task::Tune, recomp), Self::tune_row()));
+        }
         if let Some(recomp) = recomps::in_library(id).next().filter(|recomp| self.can_uninstall(recomp)) {
             list.push((Command::Recomp(Task::Uninstall, recomp), row(t!("Desinstalar"), "")));
         }

@@ -68,7 +68,7 @@ dá para desligar ali mesmo.
 ## De onde vêm os jogos
 
 - **Steam**, sem login: instalados, já jogados e o tempo de jogo, lidos do cliente local.
-- **Steam**, com login por QR code: a biblioteca inteira da conta.
+- **Steam**, com login por QR code: a biblioteca inteira da conta. A sessão se renova sozinha.
 - **Epic Games**, sem login: instalados pelo launcher. Com login, feito dentro do app: a biblioteca inteira.
 - **Fora das lojas**: menu > Adicionar jogo escolhe um executável ou procura em pastas; também dá para arrastar um
   `.exe` para a janela. O nome é procurado na Steam, no SteamGridDB e na IGN, então jogo que não está na Steam também
@@ -188,12 +188,18 @@ oficial. Nenhum jogo é distribuído.
 **Instalar** baixa a última versão do projeto oficial, confere o SHA-256 publicado pelo GitHub e põe o jogo na
 biblioteca. Fica em `Recomps`, na primeira pasta `Games` ou `Jogos` do PC, ou em outra escolhida, e atualizar mantém o
 que o jogo gravou ali. A maioria pede a sua cópia ao abrir pela primeira vez; alguns a pedem já na instalação, como o
-inFAMOUS 2, que é montado ali mesmo, e o God of War III, que já abre configurado. O primeiro
+inFAMOUS 2, que é montado ali mesmo, e o God of War III e o The Order: 1886, que já abrem configurados. O primeiro
 inFAMOUS abre o instalador do próprio projeto, que baixa ferramentas da Microsoft e pode pedir permissão ao Windows; ao
 terminar, o jogo entra na biblioteca.
 
 **Desinstalar**, no menu do projeto ou nas opções do jogo, pede confirmação e apaga a pasta dele, com os saves que
 estiverem nela. O jogo sai da biblioteca. O inFAMOUS fica fora dessa pasta, então os arquivos dele continuam no PC.
+
+**Opções da recompilação**, nas opções do jogo, muda sem abrir o jogo o que mais importa em cada projeto: modo de tela,
+resolução, limite de quadros e qualidade da imagem. O resto fica como está. Alguns projetos só criam o arquivo de
+ajustes na primeira vez, e o app pede para abrir o jogo antes. No God of War III, no The Order: 1886 e no primeiro
+inFAMOUS, que abrem direto no jogo, **Todas as opções** abre a janela do próprio projeto. O GoW Native PC, do primeiro
+God of War, só se ajusta por ele mesmo.
 
 A classificação segue a ideia da lista do RPCS3. **Jogável** exige uma prova de que alguém foi até o fim, que a tela
 abre: o projeto diz, um jogador relatou ou há um recorde da campanha feito no próprio port. **Entra no jogo** é o resto:
@@ -201,8 +207,8 @@ roda, mas o final ainda não foi confirmado.
 
 ## Botão Home
 
-Com um jogo aberto pelo Infinity, o Home do controle abre um painel por cima dele: voltar, volume, biblioteca, fechar,
-tempo jogado, relógio, bateria e downloads. Sem jogo, traz a biblioteca para a frente. O painel é uma janela comum, sem
+Com um jogo aberto pelo Infinity, o Home do controle abre um painel por cima dele: voltar, volume, contador de
+desempenho, biblioteca, fechar, tempo jogado, relógio, bateria e downloads. Sem jogo, traz a biblioteca para a frente. O painel é uma janela comum, sem
 injetar nada no jogo; em tela cheia exclusiva o jogo pode minimizar. O painel abre no monitor do jogo.
 
 Alguns jogos leem o controle mesmo sem estar na frente, e só pausados param de responder junto com o painel. Por isso os
@@ -216,7 +222,7 @@ Em Configurações > Controle dá para tirar o botão da Steam e da Game Bar, e 
 Durante o jogo, o painel do Home mostra temperatura, uso, memória e consumo da placa de vídeo (NVIDIA, pela NVML do
 driver), uso do processador e memória, com o gráfico do último minuto. A temperatura do processador é opcional, como
 explicado abaixo. Em Configurações > Desempenho há também um contador no canto da tela, que não recebe cliques e some
-quando outro programa vem para a frente. Ele mostra só o FPS ou as linhas marcadas ali: FPS, média, 1% pior, tempo de
+quando outro programa vem para a frente. O painel do Home também o liga e desliga, sem sair do jogo. Ele mostra só o FPS ou as linhas marcadas ali: FPS, média, 1% pior, tempo de
 quadro, uso, temperatura, memória, consumo e ventoinha da placa, uso e temperatura do processador, memória e hora.
 
 No modo seguro, o FPS vem dos avisos de quadro do Windows (ETW), sem entrar no jogo. O Windows só os entrega ao grupo

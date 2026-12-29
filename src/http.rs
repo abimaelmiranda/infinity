@@ -111,6 +111,15 @@ pub fn post_form(url: &str, form: &[(&str, &str)], authorization: Option<&str>) 
     read(request.send_form(form.iter().copied()).map_err(network)?)
 }
 
+/// Para as páginas que respondem com cookies: envia o formulário como se viesse de `origin`.
+pub fn post_form_cookies(url: &str, form: &[(&str, &str)], origin: &str) -> Result<(Reply, Vec<String>)> {
+    let request = agent().post(url).header("Origin", origin).header("Referer", &format!("{origin}/"));
+    let response = request.send_form(form.iter().copied()).map_err(network)?;
+    let cookies = response.headers().get_all("set-cookie").iter();
+    let cookies = cookies.filter_map(|cookie| Some(cookie.to_str().ok()?.to_string())).collect();
+    Ok((read(response)?, cookies))
+}
+
 /// Grava em `path` avisando o andamento e devolve o SHA-256. `None` quando foi cancelado.
 pub fn download(
     url: &str,

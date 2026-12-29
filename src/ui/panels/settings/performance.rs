@@ -14,12 +14,15 @@ use infinity::{
 };
 
 impl Launcher {
-    pub(super) fn performance_commands(&self) -> Commands {
-        let counter = match self.settings.counter {
+    pub fn counter_label(&self) -> &'static str {
+        match self.settings.counter {
             CounterStyle::Off => t!("desligado"),
             CounterStyle::Fps => t!("só o FPS"),
             CounterStyle::Full => t!("completo"),
-        };
+        }
+    }
+
+    pub(super) fn performance_commands(&self) -> Commands {
         let corner = match self.settings.corner {
             Corner::TopLeft => t!("em cima, à esquerda"),
             Corner::TopRight => t!("em cima, à direita"),
@@ -28,7 +31,7 @@ impl Launcher {
         };
         let mut list = vec![
             (Command::AllowFps, row(t!("Medir FPS"), self.fps_access.label())),
-            (Command::Cycle(Look::Counter), row(t!("Contador durante o jogo"), counter)),
+            (Command::Cycle(Look::Counter), row(t!("Contador durante o jogo"), self.counter_label())),
             (Command::Cycle(Look::Corner), row(t!("Canto do contador"), corner)),
         ];
         if overlay::is_available() {

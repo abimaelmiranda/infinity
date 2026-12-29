@@ -111,9 +111,12 @@ pub fn path(pid: u32) -> Option<PathBuf> {
     }
 }
 
-/// O Windows não diferencia maiúsculas em caminhos.
+/// O Windows não diferencia maiúsculas em caminhos e informa o lugar de verdade de um programa, mesmo aberto por uma
+/// pasta ligada a outra.
 pub fn comparable(path: &Path) -> PathBuf {
-    PathBuf::from(path.to_string_lossy().to_lowercase())
+    let real = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    let text = real.to_string_lossy().to_lowercase();
+    PathBuf::from(text.strip_prefix(r"\\?\").unwrap_or(&text))
 }
 
 /// O Windows só abre um `.ps1` pelo PowerShell e, de fábrica, recusa os que vêm da internet.

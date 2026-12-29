@@ -8,7 +8,7 @@ use crate::ui::{
         explorer::Purpose,
         question::Question,
         recomps::{console_text, recomps_text},
-        tuning::tuning_text,
+        tuning::tuning_about,
     },
     view::text::{about, bytes, shorten},
 };
@@ -33,7 +33,7 @@ impl Launcher {
             Panel::Recomps { .. } => recomps_text(),
             Panel::RecompsOf { console, .. } => console_text(console),
             Panel::Recomp { recomp, .. } => self.recomp_text(recomp),
-            Panel::Tuning { system, tuner, selected } => tuning_text(system, tuner, *selected),
+            Panel::Tuning { title, tuner, selected, .. } => (title.clone(), tuning_about(tuner, *selected)),
             Panel::Options { id, .. } => (name(id), String::new()),
             Panel::Pages { .. } => (
                 t!("Páginas da web").into(),

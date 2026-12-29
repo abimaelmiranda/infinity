@@ -1,14 +1,6 @@
 //! Login por QR code e biblioteca completa da conta. Mesmo fluxo do Hatband, mas por
 //! HTTPS em vez do SteamKit: a senha nunca passa por aqui.
-use crate::{
-    http,
-    language::{Language, translate},
-    later,
-    model::now,
-    storage::Storage,
-    system::browser::Cookie,
-    t,
-};
+use crate::{http, language::Language, model::now, steam::renewal, storage::Storage, system::browser::Cookie, t};
 use anyhow::{Context, Result, bail};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde::{Deserialize, Serialize};
@@ -19,17 +11,19 @@ const AUTH: &str = "https://api.steampowered.com/IAuthenticationService";
 const OWNED: &str = "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/";
 const ACHIEVEMENTS: &str = "https://api.steampowered.com/IPlayerService/GetTopAchievementsForGames/v1/";
 const SECRET: &str = "steam";
-/// Onde a compra acontece. A sessão do app não vai para nenhum outro site.
-const SHOP_HOSTS: [&str; 2] = ["store.steampowered.com", "checkout.steampowered.com"];
 /// Tempo que a sessão precisa ter pela frente para uma compra não parar no meio.
 const PURCHASE: u64 = 60 * 60;
-const PLATFORM_STEAM_CLIENT: u8 = 1;
+/// Entra como o site. O acesso do programa da Steam só se renova pela conexão dele, que não temos.
+const PLATFORM_WEB: u8 = 2;
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Session {
     pub account: String,
     pub steamid: String,
     access_token: String,
+    /// O acesso à página de pagamento, separado do da loja. Sessões antigas não têm.
+    #[serde(default)]
+    checkout_token: String,
     refresh_token: String,
 }
 
@@ -67,9 +61,9 @@ pub fn begin_login() -> Result<Login> {
         "BeginAuthSessionViaQR",
         json!({
             "device_friendly_name": "Infinity",
-            "platform_type": PLATFORM_STEAM_CLIENT,
-            "device_details": { "device_friendly_name": "Infinity", "platform_type": PLATFORM_STEAM_CLIENT },
-            "website_id": "Client",
+            "platform_type": PLATFORM_WEB,
+            "device_details": { "device_friendly_name": "Infinity", "platform_type": PLATFORM_WEB },
+            "website_id": "Community",
         }),
     )?;
     Ok(Login {
@@ -94,7 +88,9 @@ impl Login {
                 steamid: claims(&refresh_token)
                     .and_then(|claims| text(&claims["sub"]))
                     .context(t!("a Steam não identificou a conta"))?,
-                access_token: text(&reply["access_token"]).unwrap_or_default(),
+                // O primeiro uso pede os acessos da loja, como qualquer renovação.
+                access_token: String::new(),
+                checkout_token: String::new(),
                 refresh_token,
             }));
         }
@@ -154,16 +150,20 @@ pub fn account(storage: &Storage) -> Option<u32> {
     session.steamid.parse::<u64>().ok().map(|id| id as u32)
 }
 
-/// O que faz a página da loja abrir já na conta conectada; vazio quando não há uma. Na Steam, o acesso do
-/// programa é aceito também pelo site.
+/// O que faz a página da loja abrir já na conta conectada; vazio quando não há uma.
 pub fn shop_cookies(storage: &Storage) -> Result<Vec<Cookie>> {
     let session = storage.load_secret::<Session>(SECRET).context(t!("conecte a conta de novo"))?;
     let Some(mut session) = session else { return Ok(Vec::new()) };
     if expires_within(&session.access_token, PURCHASE) {
         refresh(storage, &mut session)?;
     }
-    let value = format!("{}%7C%7C{}", session.steamid, session.access_token);
-    Ok(SHOP_HOSTS.map(|host| Cookie { host, name: "steamLoginSecure", value: value.clone() }).into())
+    let checkout = [&session.checkout_token, &session.access_token].into_iter().find(|token| !token.is_empty());
+    let cookie = |host, token: &str| {
+        let value = format!("{}%7C%7C{token}", session.steamid);
+        Cookie { host, name: "steamLoginSecure", value }
+    };
+    let checkout = checkout.map(|token| cookie(renewal::CHECKOUT, token));
+    Ok(checkout.into_iter().chain([cookie(renewal::STORE, &session.access_token)]).collect())
 }
 
 /// Faz o pedido com a sessão guardada, renovando o acesso quando vence. `None` quando não há conta conectada.
@@ -226,8 +226,7 @@ fn request_owned(session: &Session) -> Result<http::Reply> {
 }
 
 fn refresh(storage: &Storage, session: &mut Session) -> Result<()> {
-    const AGAIN: &str = later!("a sessão da Steam expirou: conecte de novo pelo QR code");
-    // Renovar pode trocar os dois códigos. Quem esperou a vez aproveita o que a outra thread já renovou.
+    // Quem esperou a vez aproveita o que a outra thread já renovou.
     static RENEWING: Mutex<()> = Mutex::new(());
     let _turn = RENEWING.lock().unwrap_or_else(|broken| broken.into_inner());
     if let Some(saved) = storage.load_secret::<Session>(SECRET)?
@@ -237,17 +236,10 @@ fn refresh(storage: &Storage, session: &mut Session) -> Result<()> {
         return Ok(());
     }
     if expired(&session.refresh_token) {
-        bail!(translate(AGAIN));
+        return Err(renewal::expired());
     }
-    let reply = call(
-        "GenerateAccessTokenForApp",
-        json!({ "refresh_token": session.refresh_token, "steamid": session.steamid, "renewal_type": 1 }),
-    )
-    .context(translate(AGAIN))?;
-    session.access_token = text(&reply["access_token"]).context(translate(AGAIN))?;
-    if let Some(token) = text(&reply["refresh_token"]) {
-        session.refresh_token = token;
-    }
+    let access = renewal::renew(&session.steamid, &session.refresh_token)?;
+    (session.access_token, session.checkout_token) = (access.store, access.checkout);
     save(storage, session)
 }
 
@@ -329,12 +321,23 @@ mod tests {
         let storage = Storage::at(dir.path().into()).unwrap();
         assert!(shop_cookies(&storage).unwrap().is_empty(), "sem conta, a página pede o login");
         let access_token = jwt(json!({ "exp": now() + 2 * PURCHASE }));
-        let value = format!("765%7C%7C{access_token}");
-        let session = Session { account: "eu".into(), steamid: "765".into(), access_token, refresh_token: "r".into() };
+        let mut session = Session {
+            account: "eu".into(),
+            steamid: "765".into(),
+            access_token: access_token.clone(),
+            checkout_token: "pagar".into(),
+            refresh_token: "r".into(),
+        };
         save(&storage, &session).unwrap();
         let cookies = shop_cookies(&storage).unwrap();
+        let value = |cookies: &[Cookie], host| cookies.iter().find(|cookie| cookie.host == host).unwrap().value.clone();
+        assert_eq!(value(&cookies, renewal::STORE), format!("765%7C%7C{access_token}"));
+        assert_eq!(value(&cookies, renewal::CHECKOUT), "765%7C%7Cpagar");
+        // Uma sessão de antes desta separação usa o mesmo acesso nos dois.
+        session.checkout_token.clear();
+        save(&storage, &session).unwrap();
+        let old = shop_cookies(&storage).unwrap();
         disconnect(&storage).unwrap();
-        assert!(cookies.iter().all(|cookie| cookie.host.ends_with(".steampowered.com") && cookie.value == value));
-        assert_eq!(cookies.len(), 2);
+        assert_eq!(value(&old, renewal::CHECKOUT), format!("765%7C%7C{access_token}"));
     }
 }

@@ -1,7 +1,7 @@
 //! O painel que o botão Home abre por cima do jogo. É uma janela nossa: nada entra no processo do jogo.
 mod screen;
 
-use crate::ui::{Launcher, closing::Closing};
+use crate::ui::{Launcher, closing::Closing, panels::settings::Look};
 use gpui::{
     AnyWindowHandle, Bounds, Context, DisplayId, Render, Window, WindowBackgroundAppearance, WindowBounds,
     WindowHandle, WindowKind, WindowOptions, prelude::*,
@@ -29,12 +29,15 @@ pub enum Choice {
     Resume,
     Volume,
     Freeze,
+    /// O contador de desempenho sobre o jogo.
+    Counter,
     Library,
     Close,
 }
 
 impl Choice {
-    pub const LIST: [Choice; 5] = [Choice::Resume, Choice::Volume, Choice::Freeze, Choice::Library, Choice::Close];
+    pub const LIST: [Choice; 6] =
+        [Choice::Resume, Choice::Volume, Choice::Freeze, Choice::Counter, Choice::Library, Choice::Close];
 }
 
 pub struct Overlay {
@@ -259,6 +262,11 @@ impl Launcher {
                 } else if let Some(overlay) = &mut self.overlay {
                     overlay.frozen = None;
                 }
+            }
+            Choice::Counter => {
+                self.cue(Cue::Confirm);
+                self.cycle(Look::Counter);
+                self.enter_late();
             }
             Choice::Library => {
                 self.cue(Cue::Confirm);

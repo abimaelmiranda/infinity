@@ -115,6 +115,17 @@ mod tests {
         assert!(runs_from(pid, exe.parent().unwrap()) && !runs_from(pid, &exe.with_file_name("outra")));
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn reconhece_por_uma_pasta_ligada() {
+        let dir = tempfile::tempdir().unwrap();
+        let (link, exe) = (dir.path().join("ligada"), std::env::current_exe().unwrap());
+        let made = Command::new("cmd").args(["/c", "mklink", "/J"]).arg(&link).arg(exe.parent().unwrap()).output();
+        assert!(made.unwrap().status.success());
+        assert!(runs_from(std::process::id(), &link));
+        std::fs::remove_dir(link).unwrap();
+    }
+
     #[test]
     fn pausa_e_solta_um_processo() {
         let started = Instant::now();

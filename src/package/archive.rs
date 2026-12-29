@@ -81,11 +81,19 @@ pub(crate) fn move_over(from: &Path, to: &Path) -> Result<()> {
         if entry.file_type()?.is_dir() {
             move_over(&entry.path(), &target)?;
         } else {
-            fs::rename(entry.path(), &target)
+            relocate(&entry.path(), &target)
                 .with_context(|| t!("não foi possível salvar {path}", path = target.display()))?;
         }
     }
     Ok(())
+}
+
+/// A pasta de destino pode ser uma ligação para outro disco, e entre discos só dá para copiar.
+fn relocate(from: &Path, to: &Path) -> io::Result<()> {
+    match fs::rename(from, to) {
+        Err(error) if error.kind() == io::ErrorKind::CrossesDevices => fs::copy(from, to).map(drop),
+        result => result,
+    }
 }
 
 #[cfg(test)]

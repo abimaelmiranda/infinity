@@ -16,5 +16,21 @@
     "program": "gk.exe",
     "args": "--game jak3 --portable"
   },
+  "tuning": {
+    "file": "OpenGOAL/jak3/settings/display-settings.json",
+    "format": "json",
+    "needs_file": true,
+    "options": [
+      {
+        "key": "display_mode",
+        "label": "Modo de tela",
+        "about": "Sem bordas ocupa a tela toda e troca rápido de programa.",
+        "default": "2",
+        "choices": [
+          ["0", "janela"], ["2", "sem bordas"], ["1", "tela cheia"]
+        ]
+      }
+    ]
+  },
   "checked": "2026-12-28"
 }

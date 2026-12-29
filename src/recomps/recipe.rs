@@ -23,6 +23,8 @@ pub struct Recipe {
     pub(super) program: String,
     #[serde(default)]
     pub(super) args: String,
+    /// O programa que mostra a janela de opções do projeto quando é aberto sem argumentos.
+    pub(super) launcher: Option<String>,
 }
 
 /// Todo caminho parte da pasta do projeto e não sai dela.

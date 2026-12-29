@@ -5,6 +5,7 @@ pub mod downloads;
 pub mod home;
 pub mod local;
 pub mod online;
+mod renewal;
 pub mod store;
 pub mod vdf;
 

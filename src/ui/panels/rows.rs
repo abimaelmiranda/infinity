@@ -40,7 +40,7 @@ impl Launcher {
             Panel::Achievements { .. } => {
                 self.achievements.list.iter().map(|item| row(item.title.clone(), "")).collect()
             }
-            Panel::Tuning { tuner, .. } => tuning_rows(tuner),
+            Panel::Tuning { tuner, launcher, .. } => tuning_rows(tuner, launcher.is_some()),
             Panel::Product { id, .. } => {
                 let offers = self.shop.product(id).map(|product| product.offers.as_slice()).unwrap_or_default();
                 offers.iter().map(|offer| row(offer.source.label(), offer.sale.label())).collect()

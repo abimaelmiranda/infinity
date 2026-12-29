@@ -150,6 +150,7 @@ impl Launcher {
                 Choice::Freeze => {
                     (t!("Pausar o jogo com o painel aberto"), if self.freezes() { t!("sim") } else { t!("não") }.into())
                 }
+                Choice::Counter => (t!("Contador de desempenho"), self.counter_label().into()),
                 Choice::Library => (t!("Ir para a biblioteca"), String::new()),
                 Choice::Close => match overlay.closing {
                     _ if overlay.game.is_none() => (t!("Fechar o jogo"), t!("janela não encontrada").into()),

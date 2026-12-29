@@ -26,13 +26,13 @@ pub mod tuning;
 use edit::Edit;
 use explorer::Purpose;
 use infinity::{
-    emulators::{System, tuning::Tuner},
     files, manual,
     media::{self, Suggestion},
     model::ArtKind,
     recomps::Recomp,
     saves::Backup,
     store::Place,
+    tuning::Tuner,
 };
 use question::Question;
 pub use rows::{Row, row, switch};
@@ -85,9 +85,11 @@ pub enum Panel {
         recomp: &'static Recomp,
         selected: usize,
     },
-    /// Os ajustes de um emulador.
+    /// Os ajustes de um emulador ou de uma recompilação.
     Tuning {
-        system: &'static System,
+        title: String,
+        /// O que abre o resto das opções, no programa delas.
+        launcher: Option<PathBuf>,
         tuner: Tuner,
         selected: usize,
     },

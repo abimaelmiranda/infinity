@@ -99,6 +99,8 @@ Portuguese, like the comments in the code.
 - `src/saves`: the list of where games save (`list.rs`), the search on disk (`locate.rs`) and the copies (`archive.rs`).
   `src/ui/panels/saves.rs` shows and restores them.
 - `src/emulators`: the emulators' catalog, installation, games and tweaks.
+- `src/tuning`: changes settings in another program's configuration file (INI, TOML or JSON), for emulators and
+  recompilations.
 - `src/recomps`: the recompilation catalog, which `build.rs` puts together from the files in `assets/recomps`.
   `recipe.rs` has the steps a recipe can take, and `install.rs` runs them.
 - `src/package`: downloading, checking and opening a GitHub package, for emulators and recompilations.
@@ -170,6 +172,14 @@ same program.
 `run` has `problems`, the program is expected to report in lines of JSON: `fraction`, from 0 to 1, moves the bar, and
 each `error` shows the text written there. `again` has the arguments for an update, when the project keeps the copy and
 doesn't need it chosen again.
+
+`launcher` is the program, in the same folder, that opens the project's options window.
+
+`tuning` has the quick settings. `file` starts from the game's folder or, with `base`, from `roaming` (`%APPDATA%`) or
+`local` (`%LOCALAPPDATA%`). `format` is `ini` (also for TOML), `compact` (`key=value`), `words` (`key value`) or `json`,
+where `section` is the path to the object. `needs_file` waits for the project to create the file. Each option lists the
+values in the file and how they appear on screen, which need translations. Check the names and the default in the
+project's code.
 
 To check that a recipe still finds its package. With `todos`, it checks the whole catalogue and uses up much of the 60
 requests per hour GitHub accepts, the same ones a running Infinity uses:

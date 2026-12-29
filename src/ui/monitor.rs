@@ -55,6 +55,8 @@ pub struct Monitor {
     stop: Arc<AtomicBool>,
     pub history: VecDeque<Reading>,
     pub link: Link,
+    /// Esta medição pode entrar no jogo.
+    enters: bool,
     counter: Option<WindowHandle<CounterScreen>>,
     /// Tamanho com que o contador abriu: muda se uma medição aparece ou some.
     size: (f32, f32),
@@ -145,12 +147,13 @@ impl Launcher {
             *lock(&monitor.pids) = pids.to_vec();
             return;
         }
-        let monitor = Monitor {
+        let mut monitor = Monitor {
             epoch,
             pids: Arc::new(Mutex::new(pids.to_vec())),
             stop: Arc::default(),
             history: VecDeque::new(),
             link: Link::default(),
+            enters: false,
             counter: None,
             size: (0., 0.),
             opening: false,
@@ -158,6 +161,7 @@ impl Launcher {
         let (pids, stop) = (monitor.pids.clone(), monitor.stop.clone());
         let game = self.running.as_ref().and_then(|running| self.library.get(&running.id));
         let game = game.filter(|game| self.goes_inside(game)).cloned();
+        monitor.enters = game.is_some();
         let link = monitor.link.clone();
         self.background(move |_, tx| {
             let report = |text| _ = tx.send_blocking(Msg::Notice(text));
@@ -166,6 +170,19 @@ impl Launcher {
             measure(&pids, &stop, injector, report, send);
         });
         self.monitor = Some(monitor);
+    }
+
+    /// O contador foi ligado com o jogo já aberto: a medição recomeça para poder entrar nele, sem perder o gráfico.
+    pub fn enter_late(&mut self) {
+        let Some(running) = &self.running else { return };
+        let wants = self.library.get(&running.id).is_some_and(|game| self.goes_inside(game));
+        let (epoch, pids) = (running.epoch, running.pids.clone());
+        // Quem já entrou só precisa voltar a mostrar.
+        let Some(old) = self.monitor.take_if(|monitor| wants && !monitor.enters) else { return };
+        self.monitor_game(epoch, &pids);
+        if let Some(monitor) = &mut self.monitor {
+            monitor.history = old.history.clone();
+        }
     }
 
     pub fn stop_monitor(&mut self, cx: &mut Context<Self>) {

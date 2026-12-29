@@ -32,6 +32,8 @@ pub enum Task {
     /// Mostra o jogo na biblioteca, pondo-o de volta se tiver saído.
     Library,
     Files,
+    /// Os ajustes rápidos.
+    Tune,
     Uninstall,
 }
 
@@ -139,6 +141,9 @@ impl Launcher {
             (Some(_), Some(installed)) => {
                 list.push(task(Task::Library, row(t!("Ver na biblioteca"), "")));
                 list.push(task(Task::Install, row(t!("Procurar atualização"), installed.version)));
+                if recomp.is_tunable() {
+                    list.push(task(Task::Tune, Self::tune_row()));
+                }
                 list.push(task(Task::Files, row(t!("Abrir a pasta"), "")));
                 list.push(task(Task::Uninstall, row(t!("Desinstalar"), "")));
             }
@@ -189,6 +194,7 @@ impl Launcher {
                 self.panels.close_drawers();
                 self.open_page(recomp.game_id());
             }
+            Task::Tune => self.open_recomp_tuning(recomp),
             Task::Uninstall => self.ask(Question::Recomp(recomp), &recomp.game_id()),
             Task::Files => self.report(system::open(recomp.dir(&self.recomps_root()), "", None)),
         }
@@ -273,13 +279,18 @@ impl Launcher {
 
     pub fn recomp_removed(&mut self, recomp: &'static Recomp, result: Result<(), String>) {
         self.transfers.end_removal(&transfer(recomp));
-        if let Err(problem) = result {
-            return self.notify_user(format!("{}: {problem}", recomp.game));
+        let text = match result {
+            Ok(()) => t!("{name} foi desinstalado", name = recomp.game),
+            Err(problem) => format!("{}: {problem}", recomp.game),
+        };
+        // Pode ter sobrado algum arquivo, mas o jogo já não abre.
+        if recomp.installed(&self.recomps_root()).is_some() {
+            return self.notify_user(text);
         }
         self.library.games.retain(|game| game.id != recomp.game_id());
         self.dirty = true;
         self.reorder(None);
-        self.notify_user(t!("{name} foi desinstalado", name = recomp.game));
+        self.notify_user(text);
     }
 
     /// Põe na biblioteca o que foi instalado. `false` quando já estava lá.

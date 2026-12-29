@@ -33,6 +33,7 @@ pub mod store;
 pub mod system;
 pub mod tab;
 pub mod translate;
+pub mod tuning;
 pub mod update;
 pub mod watch;
 pub mod web;

@@ -20,6 +20,10 @@ pub(super) fn write(file: &Path, set: &Map<String, Value>, chosen: Option<&Path>
         };
         all.insert(name.clone(), value);
     }
+    // Alguns projetos só criam a pasta dos ajustes na primeira vez que abrem.
+    if let Some(folder) = file.parent() {
+        fs::create_dir_all(folder)?;
+    }
     write_atomic(file, &serde_json::to_vec_pretty(&all)?)
         .with_context(|| t!("não foi possível salvar {path}", path = file.display()))
 }
@@ -32,7 +36,7 @@ mod tests {
     #[test]
     fn preenche_sem_perder_o_resto() {
         let dir = tempfile::tempdir().unwrap();
-        let file = dir.path().join("settings.json");
+        let file = dir.path().join("user/settings.json");
         let set = json!({ "game_dir": "{jogo}" });
         let set = set.as_object().unwrap();
         write(&file, set, Some(Path::new("jogo antigo"))).unwrap();
