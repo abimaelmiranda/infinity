@@ -5,6 +5,7 @@ pub mod art;
 pub mod catalog;
 pub mod crash;
 pub mod download;
+pub mod download_center;
 pub mod emulators;
 pub mod epic;
 pub mod files;

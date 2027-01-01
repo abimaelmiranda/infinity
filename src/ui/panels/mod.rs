@@ -6,11 +6,14 @@ pub mod add;
 pub mod artwork;
 pub mod commands;
 pub mod details;
+pub mod downloads;
 pub mod edit;
 pub mod emulators;
+pub mod execution;
 pub mod explorer;
 pub mod install;
 mod menus;
+mod organization;
 pub mod page;
 mod pages;
 mod power;
@@ -28,7 +31,7 @@ use explorer::Purpose;
 use infinity::{
     files, manual,
     media::{self, Suggestion},
-    model::ArtKind,
+    model::{ArtKind, FilterKind},
     recomps::Recomp,
     saves::Backup,
     store::Place,
@@ -40,6 +43,37 @@ use std::path::PathBuf;
 
 pub enum Panel {
     Menu {
+        selected: usize,
+    },
+    Downloads {
+        selected: usize,
+    },
+    DownloadAdd {
+        selected: usize,
+    },
+    DownloadLink {
+        value: String,
+    },
+    DownloadItem {
+        gid: String,
+        selected: usize,
+    },
+    DownloadPreferences {
+        selected: usize,
+    },
+    LibraryTools {
+        selected: usize,
+    },
+    LibraryFilter {
+        kind: FilterKind,
+        selected: usize,
+    },
+    Versions {
+        id: String,
+        selected: usize,
+    },
+    Collections {
+        id: String,
         selected: usize,
     },
     /// Suspender, reiniciar e desligar.
@@ -59,6 +93,10 @@ pub enum Panel {
         selected: usize,
     },
     /// Imagens, nome e informações de um jogo.
+    Execution {
+        id: String,
+        selected: usize,
+    },
     Customize {
         id: String,
         selected: usize,
@@ -259,7 +297,7 @@ impl Panel {
 
     pub fn text_mut(&mut self) -> Option<&mut String> {
         match self {
-            Panel::Edit { value, .. } => Some(value),
+            Panel::Edit { value, .. } | Panel::DownloadLink { value } => Some(value),
             Panel::Add { title, .. } | Panel::Identify { title, .. } => Some(title),
             Panel::Key { value, .. } | Panel::Retro { value, .. } | Panel::Address { value } => Some(value),
             _ => None,
@@ -286,11 +324,20 @@ impl Panel {
     pub fn selected_mut(&mut self) -> Option<&mut usize> {
         match self {
             Panel::Menu { selected }
+            | Panel::Downloads { selected }
+            | Panel::DownloadAdd { selected }
+            | Panel::DownloadItem { selected, .. }
+            | Panel::DownloadPreferences { selected }
+            | Panel::LibraryTools { selected }
+            | Panel::LibraryFilter { selected, .. }
+            | Panel::Versions { selected, .. }
+            | Panel::Collections { selected, .. }
             | Panel::Power { selected }
             | Panel::Metrics { selected }
             | Panel::Options { selected, .. }
             | Panel::AddMenu { selected }
             | Panel::Pages { selected }
+            | Panel::Execution { selected, .. }
             | Panel::Customize { selected, .. }
             | Panel::Facts { selected, .. }
             | Panel::Saves { selected, .. }

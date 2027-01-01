@@ -4,14 +4,17 @@ use crate::ui::{
     view::style::{Style, alpha},
 };
 use gpui::{Div, FontWeight, Rgba, div, prelude::*, rgb};
-use infinity::shop::{Offer, Sale, reais};
+use infinity::shop::{Offer, Sale};
 
 const GREEN: u32 = 0x3f9b57;
 
 /// Desconto, preço cheio riscado e preço de agora.
 pub fn price(offer: &Offer, ink: Rgba, size: f32, s: Style) -> Div {
-    let paid = match offer.sale {
-        Sale::Paid(price) => price.discount().map(|percent| (percent, price.full)),
+    let paid = match &offer.sale {
+        Sale::Paid(price) => price
+            .discount()
+            .filter(|_| !price.currency.is_empty() || price.full_label != price.now_label)
+            .map(|percent| (percent, price.full_label.clone())),
         _ => None,
     };
     let closed = offer.sale == Sale::Closed;
@@ -35,7 +38,7 @@ pub fn price(offer: &Offer, ink: Rgba, size: f32, s: Style) -> Div {
                         .font_weight(FontWeight::SEMIBOLD)
                         .child(format!("-{percent}%")),
                 )
-                .child(div().line_through().text_color(alpha(ink, 0.6)).child(reais(full)))
+                .child(div().line_through().text_color(alpha(ink, 0.6)).child(full))
         }))
         .child(
             div()

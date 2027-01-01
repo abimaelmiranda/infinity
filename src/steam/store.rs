@@ -38,6 +38,8 @@ pub struct Price {
     pub full: u64,
     pub now: u64,
     pub package: String,
+    pub formatted_full: String,
+    pub formatted_now: String,
 }
 
 /// Jogos retirados da loja não voltam na resposta.
@@ -52,7 +54,7 @@ pub fn items(appids: &[u32]) -> Result<Vec<Item>> {
 fn catalog(appids: &[u32]) -> Result<Value> {
     let input = json!({
         "ids": appids.iter().map(|id| json!({ "appid": id })).collect::<Vec<_>>(),
-        "context": { "language": Language::active().steam(), "country_code": "BR" },
+        "context": { "language": Language::active().steam(), "country_code": crate::system::language::country() },
         "data_request": { "include_assets": true, "include_basic_info": true },
     });
     http::get(ITEMS, &[("input_json", &input.to_string())], None)?.ok()
@@ -103,13 +105,21 @@ fn price(option: &Value) -> Option<Price> {
     let cents = |key: &str| option[key].as_str()?.parse::<u64>().ok();
     let now = cents("final_price_in_cents")?;
     let package = option["purchase_option_name"].as_str().unwrap_or_default().into();
-    Some(Price { full: cents("original_price_in_cents").unwrap_or(now), now, package })
+    let formatted = |key: &str| option[key].as_str().unwrap_or_default().to_string();
+    Some(Price {
+        full: cents("original_price_in_cents").unwrap_or(now),
+        now,
+        package,
+        formatted_full: formatted("formatted_original_price"),
+        formatted_now: formatted("formatted_final_price"),
+    })
 }
 
 /// Informações da página da loja, no idioma do app quando existe.
 pub fn details(appid: u32) -> Result<Option<Details>> {
     let id = appid.to_string();
-    let query = [("appids", id.as_str()), ("l", Language::active().steam()), ("cc", "BR")];
+    let country = crate::system::language::country();
+    let query = [("appids", id.as_str()), ("l", Language::active().steam()), ("cc", country.as_str())];
     let body = http::get(DETAILS, &query, None)?.ok()?;
     Ok(parse_details(&body[&id], appid))
 }
@@ -214,7 +224,9 @@ fn attempts(term: &str) -> Vec<String> {
 }
 
 fn search_exact(term: &str) -> Result<Vec<Match>> {
-    let body = http::get(SEARCH, &[("term", term), ("l", Language::active().steam()), ("cc", "BR")], None)?.ok()?;
+    let country = crate::system::language::country();
+    let body = http::get(SEARCH, &[("term", term), ("l", Language::active().steam()), ("cc", country.as_str())], None)?
+        .ok()?;
     let items = body["items"].as_array().cloned().unwrap_or_default();
     Ok(items
         .iter()
@@ -266,7 +278,16 @@ mod tests {
         let items = parse(&body);
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].developer, "Valve");
-        assert_eq!(items[0].price, Some(Price { full: 2079, now: 2079, package: "Valve".into() }));
+        assert_eq!(
+            items[0].price,
+            Some(Price {
+                full: 2079,
+                now: 2079,
+                package: "Valve".into(),
+                formatted_full: String::new(),
+                formatted_now: String::new()
+            })
+        );
         assert_eq!(items[0].art.cover_urls, [format!("{ASSETS}steam/apps/620/c.jpg?t=1")]);
         assert_eq!(items[0].art.hero_urls.len(), 1);
     }

@@ -1,5 +1,9 @@
 //! Navegador de arquivos.
-use crate::ui::{Launcher, Msg, panels::Panel, plain};
+use crate::ui::{
+    Launcher, Msg,
+    panels::{Panel, execution::ExecutionField},
+    plain,
+};
 use infinity::{files, model::ArtKind, recomps::Recomp, system::RUNNABLE, t};
 use std::path::{Path, PathBuf};
 
@@ -10,6 +14,11 @@ const IMAGES: [&str; 4] = ["jpg", "jpeg", "png", "webp"];
 #[derive(Clone, PartialEq)]
 pub enum Purpose {
     Game,
+    TorrentFile,
+    DownloadDestination(infinity::download_center::Input),
+    DownloadDefaultFolder,
+    Entrypoint(String),
+    ExecutionPath(String, ExecutionField),
     Folder,
     Art(String, ArtKind),
     /// Pasta dos jogos de um console.
@@ -33,7 +42,17 @@ impl Purpose {
                 let recipe = recomp.install.as_ref();
                 return recipe.map(|recipe| recipe.file.iter().map(String::as_str).collect()).unwrap_or_default();
             }
-            Purpose::Game => RUNNABLE,
+            Purpose::Game | Purpose::Entrypoint(_) => RUNNABLE,
+            Purpose::TorrentFile => &["torrent"],
+            Purpose::DownloadDestination(_) | Purpose::DownloadDefaultFolder => &[],
+            Purpose::ExecutionPath(_, field) if field.is_folder() => &[],
+            Purpose::ExecutionPath(..) => {
+                let mut extensions = RUNNABLE.to_vec();
+                if cfg!(windows) {
+                    extensions.push("ps1");
+                }
+                return extensions;
+            }
             Purpose::Folder | Purpose::Roms(_) | Purpose::Saves(_) | Purpose::Emulators | Purpose::Recomps => &[],
             Purpose::Firmware(_) => &FIRMWARE,
             Purpose::Art(..) => &IMAGES,
@@ -52,12 +71,32 @@ impl Purpose {
     pub fn accepts_folder(&self, trail: &[PathBuf]) -> bool {
         let folders = match self {
             Purpose::Recomp(recomp) => recomp.install.as_ref().is_some_and(|recipe| recipe.folder.is_some()),
+            Purpose::ExecutionPath(_, field) => field.is_folder(),
             _ => matches!(
                 self,
-                Purpose::Folder | Purpose::Roms(_) | Purpose::Saves(_) | Purpose::Emulators | Purpose::Recomps
+                Purpose::Folder
+                    | Purpose::Roms(_)
+                    | Purpose::Saves(_)
+                    | Purpose::Emulators
+                    | Purpose::Recomps
+                    | Purpose::DownloadDestination(_)
+                    | Purpose::DownloadDefaultFolder
             ),
         };
         folders && !trail.is_empty()
+    }
+
+    pub fn reset_label(&self) -> Option<&'static str> {
+        match self {
+            Purpose::ExecutionPath(_, field) if field.is_folder() => Some(t!("Usar padrão")),
+            Purpose::ExecutionPath(..) => Some(t!("Desativar programa auxiliar")),
+            Purpose::DownloadDefaultFolder => Some(t!("Perguntar a cada download")),
+            _ => None,
+        }
+    }
+
+    fn entry_offset(&self, trail: &[PathBuf]) -> usize {
+        self.accepts_folder(trail) as usize + self.reset_label().is_some() as usize
     }
 }
 
@@ -110,7 +149,7 @@ impl Launcher {
         *loading = false;
         match result {
             Ok(found) => {
-                let offset = purpose.accepts_folder(trail) as usize;
+                let offset = purpose.entry_offset(trail);
                 let place = found.iter().position(|entry| Some(&entry.path) == focus.as_ref());
                 *selected = place.map_or(0, |place| place + offset);
                 *entries = found;
@@ -128,8 +167,16 @@ impl Launcher {
 
     pub fn confirm_file(&mut self) {
         let Some(Panel::Files { purpose, trail, entries, selected, .. }) = self.panels.last_mut() else { return };
-        let offset = purpose.accepts_folder(trail) as usize;
-        if *selected < offset {
+        let folders = purpose.accepts_folder(trail) as usize;
+        let offset = purpose.entry_offset(trail);
+        if *selected == folders {
+            match purpose.clone() {
+                Purpose::ExecutionPath(id, field) => return self.choose_execution_path(&id, field, None),
+                Purpose::DownloadDefaultFolder => return self.choose_download_default_folder(None),
+                _ => {}
+            }
+        }
+        if *selected < folders {
             let (purpose, Some(folder)) = (purpose.clone(), trail.last().cloned()) else { return };
             match purpose {
                 Purpose::Roms(system) => {
@@ -137,6 +184,9 @@ impl Launcher {
                     self.choose_games_folder(system, folder);
                 }
                 Purpose::Saves(id) => self.choose_save_folder(&id, Some(folder)),
+                Purpose::DownloadDestination(input) => self.add_download(input, folder),
+                Purpose::DownloadDefaultFolder => self.choose_download_default_folder(Some(folder)),
+                Purpose::ExecutionPath(id, field) => self.choose_execution_path(&id, field, Some(folder)),
                 Purpose::Emulators => {
                     self.panels.pop();
                     self.choose_emulators_folder(folder);
@@ -166,6 +216,12 @@ impl Launcher {
                 self.panels.clear();
                 self.start_adding(entry.path);
             }
+            Purpose::Entrypoint(id) => self.choose_entrypoint(&id, entry.path),
+            Purpose::TorrentFile => {
+                self.panels.pop();
+                self.choose_download_destination(infinity::download_center::Input::Torrent(entry.path));
+            }
+            Purpose::ExecutionPath(id, field) => self.choose_execution_path(&id, field, Some(entry.path)),
             Purpose::Art(id, kind) => {
                 self.panels.close_drawers();
                 self.copy_art(id, kind, entry.path);
@@ -179,7 +235,13 @@ impl Launcher {
                 self.install_recomp(recomp, Some(entry.path));
             }
             // O navegador só mostra pastas.
-            Purpose::Folder | Purpose::Roms(_) | Purpose::Saves(_) | Purpose::Emulators | Purpose::Recomps => {}
+            Purpose::Folder
+            | Purpose::Roms(_)
+            | Purpose::Saves(_)
+            | Purpose::Emulators
+            | Purpose::Recomps
+            | Purpose::DownloadDestination(_)
+            | Purpose::DownloadDefaultFolder => {}
         }
     }
 }

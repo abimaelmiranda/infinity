@@ -3,6 +3,10 @@ use windows_sys::Win32::Globalization::GetUserDefaultLocaleName;
 /// `LOCALE_NAME_MAX_LENGTH`.
 const SIZE: usize = 85;
 
+pub fn region_code() -> String {
+    code()
+}
+
 pub fn code() -> String {
     let mut name = [0; SIZE];
     // O tamanho devolvido conta o zero do fim; zero é falha.

@@ -1,7 +1,7 @@
 //! Abre o jogo e acompanha até fechar, para contar o tempo jogado.
 use crate::{
     emulators,
-    model::{Game, Launch},
+    model::{ExecutionProfile, Game, Launch},
     store::Stores,
     system::{compat, process},
     t,
@@ -30,6 +30,7 @@ pub enum Event {
 
 /// Abre o jogo e bloqueia até ele terminar. Rode em uma thread própria. `data` é a pasta de dados do app.
 pub fn play(game: &Game, stores: &Stores, emulators: &Path, data: &Path, notify: impl Fn(Event)) -> Result<()> {
+    let before = run_auxiliary(game, game.execution.before.as_deref(), data)?;
     let pid = match &game.launch {
         Launch::Store { .. } => {
             stores.of(game.source).context(t!("este jogo não vem de uma loja"))?.launch(game)?;
@@ -39,13 +40,14 @@ pub fn play(game: &Game, stores: &Stores, emulators: &Path, data: &Path, notify:
             if !path.is_file() {
                 bail!(t!("{path} não foi encontrado", path = path.display()));
             }
-            compat::run(&game.id, path, args, data)?
+            compat::run_profile(&game.id, &process::unlinked(path), args, data, &game.execution)?
         }
         Launch::Rom { system, path } => {
             emulators::find(system).context(t!("este console não é conhecido"))?.launch(emulators, path)?
         }
     };
     let mut watch = Watch::new(pid, game.install_dir.as_deref());
+    watch.auxiliary.extend(before);
     if watch.is_blind() {
         notify(Event::Untracked);
         return Ok(());
@@ -73,21 +75,41 @@ pub fn play(game: &Game, stores: &Stores, emulators: &Path, data: &Path, notify:
                 notify(Event::Running(known.clone()));
             }
         } else if last_seen.elapsed() >= END_GRACE {
+            let result = run_auxiliary(game, game.execution.after.as_deref(), data);
             notify(Event::Ended(last_seen.duration_since(started).as_secs()));
-            return Ok(());
+            return result.map(|_| ());
         }
     }
 }
 
+/// O auxiliar é aberto separadamente, sem entrar na família de processos do jogo.
+fn run_auxiliary(game: &Game, program: Option<&Path>, data: &Path) -> Result<Option<u32>> {
+    if let Some(program) = program {
+        if !program.is_file() {
+            bail!(t!("{path} não foi encontrado", path = program.display()));
+        }
+        let profile =
+            ExecutionProfile { environment: game.execution.environment.clone(), ..ExecutionProfile::default() };
+        return compat::run_profile(&game.id, &process::unlinked(program), "", data, &profile);
+    }
+    Ok(None)
+}
+
 struct Watch {
     family: HashSet<u32>,
+    auxiliary: HashSet<u32>,
     dir: Option<PathBuf>,
     paths: HashMap<u32, bool>,
 }
 
 impl Watch {
     fn new(pid: Option<u32>, dir: Option<&Path>) -> Self {
-        Self { family: pid.into_iter().collect(), dir: dir.map(Path::to_path_buf), paths: HashMap::new() }
+        Self {
+            family: pid.into_iter().collect(),
+            auxiliary: HashSet::new(),
+            dir: dir.map(Path::to_path_buf),
+            paths: HashMap::new(),
+        }
     }
 
     fn is_blind(&self) -> bool {
@@ -98,25 +120,31 @@ impl Watch {
     fn running(&mut self) -> Vec<u32> {
         let processes = process::list();
         loop {
-            let before = self.family.len();
+            let before = self.family.len() + self.auxiliary.len();
             for process in &processes {
                 if self.family.contains(&process.parent) {
                     self.family.insert(process.pid);
                 }
+                if self.auxiliary.contains(&process.parent) {
+                    self.auxiliary.insert(process.pid);
+                }
             }
-            if self.family.len() == before {
+            if self.family.len() + self.auxiliary.len() == before {
                 break;
             }
         }
         let alive: HashSet<u32> = processes.iter().map(|process| process.pid).collect();
         // PIDs são reciclados: esquece os que morreram.
         self.family.retain(|pid| alive.contains(pid));
+        self.auxiliary.retain(|pid| alive.contains(pid));
         self.paths.retain(|pid, _| alive.contains(pid));
         if !self.family.is_empty() {
             return sorted(self.family.iter());
         }
         let Some(dir) = &self.dir else { return Vec::new() };
-        sorted(alive.iter().filter(|pid| *self.paths.entry(**pid).or_insert_with(|| process::runs_from(**pid, dir))))
+        sorted(alive.iter().filter(|pid| {
+            !self.auxiliary.contains(*pid) && *self.paths.entry(**pid).or_insert_with(|| process::runs_from(**pid, dir))
+        }))
     }
 }
 
@@ -132,11 +160,19 @@ mod tests {
 
     #[test]
     fn acompanha_processo_ate_fechar() {
-        let mut child = std::process::Command::new("ping")
-            .args(["-n", "30", "127.0.0.1"])
-            .stdout(std::process::Stdio::null())
-            .spawn()
-            .unwrap();
+        #[cfg(windows)]
+        let mut command = {
+            let mut command = std::process::Command::new("ping");
+            command.args(["-n", "30", "127.0.0.1"]);
+            command
+        };
+        #[cfg(not(windows))]
+        let mut command = {
+            let mut command = std::process::Command::new("sleep");
+            command.arg("30");
+            command
+        };
+        let mut child = command.stdout(std::process::Stdio::null()).spawn().unwrap();
         let mut watch = Watch::new(Some(child.id()), None);
         assert_eq!(watch.running(), [child.id()]);
         child.kill().unwrap();

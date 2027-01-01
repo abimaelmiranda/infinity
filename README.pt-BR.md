@@ -22,6 +22,7 @@ Livre, de código aberto e feito para ser multiplataforma. Por enquanto, só tes
 - **Junta as suas lojas.** Steam e Epic Games já são suportadas, e mais estão por vir. Também aceita qualquer jogo do PC.
   Capas, logos e descrições chegam sozinhos.
 - **Instala sem abrir a loja.** Escolha o disco e acompanhe o download ali mesmo.
+- **Gerencia downloads.** Arquivos HTTP e torrents, com fila persistente, pausa e retomada, junto às instalações de jogos.
 - **Compara preços.** Busca em todas as lojas suportadas de uma vez; a página da escolhida abre dentro do app.
 - **Instala emuladores com um toque.** Nove, do PlayStation ao Xbox 360, sempre do projeto oficial.
 - **Encontra recompilações.** Jogos de console refeitos pela comunidade como programas de PC, com a classificação
@@ -56,7 +57,7 @@ sua, e o fundo se move.
 
 ## Instalar
 
-O Infinity está em beta. Baixe em [Releases](https://github.com/abimaelmiranda/infinity/releases):
+Baixe o Infinity em [Releases](https://github.com/abimaelmiranda/infinity/releases):
 
 - **Windows**: `Infinity-Instalador.exe` pergunta a pasta e instala, sem pedir administrador.
 - **Windows, sem instalar**: `Infinity-win-Portable.zip` roda de onde for extraído.

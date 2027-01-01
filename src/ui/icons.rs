@@ -45,7 +45,7 @@ pub fn of_tab(tab: Tab) -> Icon {
         Tab::Steam => STEAM,
         Tab::Epic => EPIC,
         Tab::Computer => COMPUTER,
-        Tab::Emulated => EMULATED,
+        Tab::Emulated | Tab::Console(_) | Tab::Recompiled => EMULATED,
         Tab::Hidden => HIDDEN,
         Tab::Shop => SHOP,
     }

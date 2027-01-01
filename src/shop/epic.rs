@@ -1,5 +1,5 @@
 //! Loja da Epic Games. Usa a mesma consulta do site, que não é uma API oficial e pode mudar.
-use super::{COUNTRY, Offer, Price, Product, Sale, Shop, matching::mentions};
+use super::{Offer, Price, Product, Sale, Shop, matching::mentions};
 use crate::{
     http,
     language::Language,
@@ -16,7 +16,7 @@ const QUERY: &str = "query($term: String!, $country: String!, $locale: String!) 
         title description releaseDate effectiveDate productSlug seller { name } keyImages { type url }
         customAttributes { key value }
         catalogNs { mappings(pageType: \"productHome\") { pageSlug } }
-        price(country: $country) { totalPrice { originalPrice discountPrice } } } } } }";
+        price(country: $country) { totalPrice { originalPrice discountPrice currencyCode currencyInfo { decimals } fmtPrice { originalPrice discountPrice } } } } } } }";
 
 pub struct EpicShop;
 
@@ -26,7 +26,7 @@ impl Shop for EpicShop {
     }
 
     fn search(&self, term: &str) -> Result<Vec<Product>> {
-        let body = json!({ "query": QUERY, "variables": { "term": term, "country": COUNTRY, "locale": Language::active().locale() } });
+        let body = json!({ "query": QUERY, "variables": { "term": term, "country": crate::system::language::country(), "locale": Language::active().locale() } });
         let answer = http::post_json(URL, &body)?.ok()?;
         let elements = answer["data"]["Catalog"]["searchStore"]["elements"].as_array();
         let today = day(crate::model::now());
@@ -86,7 +86,19 @@ fn sale(item: &Value, today: &str) -> Sale {
     let opens = item["effectiveDate"].as_str().and_then(|date| date.get(..10)).unwrap_or_default();
     match (full, now) {
         _ if opens > today => Sale::Closed,
-        (Some(full), Some(now)) if now > 0 => Sale::Paid(Price { full, now }),
+        (Some(full), Some(now)) if now > 0 => {
+            let currency = price["currencyCode"].as_str().unwrap_or_default();
+            let decimals =
+                price["currencyInfo"]["decimals"].as_u64().filter(|value| *value <= 3).map_or(2, |value| value as u8);
+            let mut paid = Price::regional(full, now, currency, decimals);
+            if let Some(label) = price["fmtPrice"]["originalPrice"].as_str().filter(|label| !label.is_empty()) {
+                paid.full_label = label.into();
+            }
+            if let Some(label) = price["fmtPrice"]["discountPrice"].as_str().filter(|label| !label.is_empty()) {
+                paid.now_label = label.into();
+            }
+            Sale::Paid(paid)
+        }
         (Some(_), Some(_)) => Sale::Free,
         _ => Sale::Closed,
     }
@@ -110,7 +122,7 @@ mod tests {
             "releaseDate": "2020-09-17T15:00:00.000Z", "productSlug": "hades/home", "seller": { "name": "Supergiant" },
             "keyImages": [{ "type": "OfferImageTall", "url": "https://cdn1.epicgames.com/a" }],
             "catalogNs": { "mappings": [] },
-            "price": { "totalPrice": { "originalPrice": full, "discountPrice": now } }
+            "price": { "totalPrice": { "originalPrice": full, "discountPrice": now, "currencyCode": "BRL", "currencyInfo": { "decimals": 2 } } }
         })
     }
 
@@ -118,7 +130,7 @@ mod tests {
     fn le_um_jogo() {
         let found = product(&item("2020-09-17T15:00:00.000Z", 7399, 3699), "2026-12-27").unwrap();
         assert_eq!((found.id.as_str(), found.released.as_str()), ("epic-hades", "17/09/2020"));
-        assert_eq!(found.offers[0].sale, Sale::Paid(Price { full: 7399, now: 3699 }));
+        assert_eq!(found.offers[0].sale, Sale::Paid(Price::regional(7399, 3699, "BRL", 2)));
         assert_eq!(found.offers[0].web, "https://store.epicgames.com/pt-BR/p/hades");
         assert_eq!(found.art.cover_urls, ["https://cdn1.epicgames.com/a?w=450&h=600&resize=1"]);
     }

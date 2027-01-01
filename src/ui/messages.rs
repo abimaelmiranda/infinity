@@ -73,6 +73,7 @@ pub enum Msg {
     Removed(String, Result<Removal, String>),
     /// Andamento de uma instalação ou atualização pedida aqui.
     Progress(String, Download),
+    DownloadCenter(infinity::download_center::Snapshot),
     Installed(String, Result<Installation, String>),
     /// O programa que faltava a uma loja.
     ToolReady(Source, Result<Outcome, String>),
@@ -239,6 +240,7 @@ impl Launcher {
             Msg::Removed(id, result) => self.removed(&id, result),
             Msg::Measured(id, size) => self.page_measured(&id, size),
             Msg::Progress(id, download) => self.transfers.progress(&id, download),
+            Msg::DownloadCenter(snapshot) => self.download_snapshot(snapshot),
             Msg::Installed(id, result) => self.installed(&id, result),
             Msg::ToolReady(source, result) => self.tool_ready(source, result),
         }

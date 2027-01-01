@@ -1,5 +1,9 @@
 //! O que o app sabe de cada jogo, e a biblioteca que junta todos.
+mod execution;
 mod library;
+mod organization;
+pub use execution::{ExecutionProfile, Runner};
+pub use organization::{FilterKind, LibraryFilter};
 
 use crate::{emulators, language::translate, settings::CounterPlace, t};
 pub use library::Library;
@@ -184,6 +188,12 @@ pub struct Game {
     /// Conquistas marcadas à mão, por página da Steam: trocar a associação não perde nada.
     #[serde(default)]
     pub marks: BTreeMap<u32, BTreeMap<String, u64>>,
+    #[serde(default)]
+    pub execution: ExecutionProfile,
+    #[serde(default)]
+    pub collections: Vec<String>,
+    #[serde(default)]
+    pub preferred_release: bool,
 }
 
 impl Game {
@@ -219,6 +229,9 @@ impl Game {
             save_dir: None,
             counter_place: None,
             marks: BTreeMap::new(),
+            execution: ExecutionProfile::default(),
+            collections: Vec::new(),
+            preferred_release: false,
         }
     }
 

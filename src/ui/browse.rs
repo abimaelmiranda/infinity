@@ -46,8 +46,12 @@ impl Launcher {
             .games
             .iter()
             .filter(|game| self.tab.accepts(game))
+            .filter(|game| self.tab == Tab::Hidden || self.settings.filters.accepts(game))
             .filter(|game| query.is_empty() || fold(&game.title).contains(&query))
             .collect();
+        if self.settings.group_versions && matches!(self.tab, Tab::Games | Tab::Favorites | Tab::Installed) {
+            games = self.library.group_versions(games);
+        }
         if self.settings.sort == Sort::Name || !query.is_empty() {
             games.sort_by_cached_key(|game| fold(&game.title));
         } else {

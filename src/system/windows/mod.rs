@@ -54,7 +54,7 @@ use windows_sys::Win32::{
 };
 
 pub const NAME: &str = "Windows";
-pub const RUNNABLE: &[&str] = &["exe", "lnk", "bat", "url"];
+pub const RUNNABLE: &[&str] = &["exe", "lnk", "bat", "cmd", "url"];
 
 fn wide(text: impl AsRef<OsStr>) -> Vec<u16> {
     text.as_ref().encode_wide().chain([0]).collect()

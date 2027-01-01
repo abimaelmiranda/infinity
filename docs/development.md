@@ -73,6 +73,8 @@ Portuguese, like the comments in the code.
 - `src/web`: web pages, and the controller as mouse and keyboard in them. `src/ui/web` opens, shows and closes them.
 - `src/ui/mod.rs`: the state. `messages.rs` receives what the threads send; `browse.rs`, `input.rs`, `typing.rs`,
   `playing.rs` and `shop.rs` change the state. `keyboard.rs` holds the on-screen keyboard's keys.
+- `src/download_center`: HTTP and BitTorrent queue, aria2 installation, private RPC and history. The official binary is pinned to 1.37.0; its SHA-256 was computed from the official artifact. `INFINITY_ARIA2` can point to a test binary. Ignored synthetic tests use a local HTTP server and a generated torrent.
+- `src/ui/panels/downloads`: central download actions and preferences without blocking the UI. aria2 runs separately (GPL-2.0 with OpenSSL exception; the package includes its licenses).
 - `src/ui/transfers.rs`, `job.rs`, `motion.rs` and `panels/stack.rs`: downloads, background searches, animations and
   open panels, each with its own state.
 - `src/system`: everything the app asks of the operating system: vault, windows, processes, controller, volume, FPS,

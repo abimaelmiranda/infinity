@@ -4,11 +4,14 @@ use crate::ui::{
     panels::{
         Panel,
         commands::{Command, Commands},
+        execution::ExecutionField,
+        explorer::Purpose,
         row,
     },
     view::text::shorten,
 };
 use infinity::{
+    manual,
     media::{self, Details},
     model::{Game, Launch, Source, now},
     t,
@@ -17,7 +20,9 @@ use infinity::{
 #[derive(Clone, Copy, PartialEq)]
 pub enum Edit {
     Title,
+    Collections,
     Args,
+    Execution(ExecutionField),
     Fact(Fact),
 }
 
@@ -64,9 +69,38 @@ impl Fact {
 }
 
 impl Launcher {
+    pub(super) fn open_entrypoint(&mut self, id: String) {
+        let Some(game) = self.library.get(&id) else { return };
+        let Launch::Exe { path, .. } = &game.launch else { return };
+        if game.source != Source::Manual {
+            return;
+        }
+        let path = path.clone();
+        self.change_folder(Purpose::Entrypoint(id), &path);
+    }
+
+    pub(super) fn choose_entrypoint(&mut self, id: &str, path: std::path::PathBuf) {
+        if self
+            .library
+            .games
+            .iter()
+            .any(|game| game.id != id && matches!(&game.launch, Launch::Exe { path: other, .. } if *other == path))
+        {
+            return self.notify_user(t!("Esse jogo já está na biblioteca"));
+        }
+        let Some(game) = self.library.get_mut(id) else { return };
+        if !manual::change_entrypoint(game, path) {
+            return self.notify_user(t!("Não foi possível trocar o arquivo de início"));
+        }
+        self.dirty = true;
+        self.panels.pop();
+        self.notify_user(t!("Arquivo de início atualizado"));
+    }
+
     pub(super) fn facts_commands(&self, id: &str) -> Commands {
         let Some(mut game) = self.library.get(id).cloned() else { return Vec::new() };
         let mut list = vec![(Command::Edit(Edit::Title), row(t!("Nome"), shorten(&game.title, 60)))];
+        list.push((Command::Collections, row(t!("Coleções"), game.collections.join(", "))));
         list.extend(
             Fact::ALL
                 .into_iter()
@@ -82,7 +116,9 @@ impl Launcher {
         let Some(game) = self.library.get_mut(&id) else { return };
         let value = match (field, &game.launch) {
             (Edit::Args, Launch::Exe { args, .. }) => args.clone(),
+            (Edit::Execution(field), _) => field.value(&game.execution),
             (Edit::Fact(fact), _) => fact.of(game).clone(),
+            (Edit::Collections, _) => game.collections.join(", "),
             _ => game.title.clone(),
         };
         self.panels.push(Panel::Edit { id, field, value, after: String::new() });
@@ -91,10 +127,19 @@ impl Launcher {
     pub(super) fn confirm_edit(&mut self) {
         let Some(Panel::Edit { id, field, value, after }) = self.panels.last() else { return };
         let (id, field, value) = (id.clone(), *field, format!("{value}{after}").trim().to_string());
+        if let Edit::Execution(field) = field {
+            let Some(game) = self.library.get_mut(&id) else { return };
+            if let Err(error) = field.apply(&mut game.execution, value) {
+                return self.notify_user(error.to_string());
+            }
+            self.dirty = true;
+            self.panels.pop();
+            return;
+        }
         match field {
             // Costuma-se corrigir mais de uma: volta para a lista.
-            Edit::Title | Edit::Fact(_) => _ = self.panels.pop(),
-            Edit::Args => self.panels.close_drawers(),
+            Edit::Title | Edit::Collections | Edit::Fact(_) => _ = self.panels.pop(),
+            Edit::Args | Edit::Execution(_) => _ = self.panels.pop(),
         }
         self.apply_edit(&id, field, value);
     }
@@ -107,11 +152,13 @@ impl Launcher {
                 game.title = value;
                 game.custom_title = true;
             }
+            Edit::Collections => game.set_collections(&value),
             Edit::Args => {
                 if let Launch::Exe { args, .. } = &mut game.launch {
                     *args = value;
                 }
             }
+            Edit::Execution(_) => return,
             Edit::Fact(fact) => {
                 if *fact.of(game) == value {
                     return;

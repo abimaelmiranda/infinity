@@ -27,7 +27,13 @@ impl Product {
     /// Soma a oferta de outra loja e aproveita o que ela sabe a mais.
     pub(super) fn absorb(&mut self, other: Product) {
         self.offers.extend(other.offers);
-        self.offers.sort_by_key(Offer::rank);
+        let mut currencies = self.offers.iter().filter_map(|offer| match &offer.sale {
+            Sale::Paid(price) => Some(price.currency.as_str()),
+            _ => None,
+        });
+        let comparable =
+            currencies.next().is_some_and(|first| !first.is_empty() && currencies.all(|other| other == first));
+        self.offers.sort_by_key(|offer| offer.rank(comparable));
         for (mine, theirs) in [
             (&mut self.about, other.about),
             (&mut self.developer, other.developer),

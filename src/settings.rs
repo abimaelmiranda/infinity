@@ -1,5 +1,5 @@
 //! O que a pessoa escolhe nas configurações.
-use crate::{home::Rivals, language::Language, t, tab::Tab};
+use crate::{home::Rivals, language::Language, model::LibraryFilter, t, tab::Tab};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, path::PathBuf};
 
@@ -34,6 +34,12 @@ pub struct Settings {
     /// Abas do alto. "Jogos" está sempre lá, mesmo fora da lista.
     pub tabs: Vec<Tab>,
     pub sort: Sort,
+    pub filters: LibraryFilter,
+    pub group_versions: bool,
+    /// Último destino escolhido para começar o navegador de pastas.
+    pub download_folder: Option<PathBuf>,
+    /// Destino fixo, quando a pessoa prefere não escolher a cada download.
+    pub download_default_folder: Option<PathBuf>,
     pub menus: MenuStyle,
     pub theme: String,
     pub accent: Accent,
@@ -85,6 +91,10 @@ impl Default for Settings {
             buy_inside: true,
             tabs: vec![Tab::Games, Tab::Favorites, Tab::Shop],
             sort: Sort::Recent,
+            filters: LibraryFilter::default(),
+            group_versions: true,
+            download_folder: None,
+            download_default_folder: None,
             menus: MenuStyle::Side,
             theme: "ferrugem".into(),
             accent: Accent::Cover,

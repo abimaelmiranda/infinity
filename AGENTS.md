@@ -27,6 +27,8 @@ pastas está em [docs/development.pt-BR.md](docs/development.pt-BR.md).
 
 ## Interface
 
+- A quantidade de funções não pode aumentar a carga cognitiva. Reuse menus e seletores existentes, agrupe ações relacionadas em um único painel e reorganize opções quando necessário. Exiba detalhes avançados só quando forem relevantes.
+
 - Todo texto que a pessoa lê passa por `t!("…")`, com os valores por nome: `t!("Baixando {percent}%", percent)`. Em uma
   constante, marque com `later!("…")` e mostre com `translate`. O português é a chave; inglês e espanhol ficam em
   `assets/languages`, e um teste diz o que falta. Texto só para log fica fora.

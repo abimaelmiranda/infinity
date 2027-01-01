@@ -204,6 +204,11 @@ impl Launcher {
     }
 
     pub fn dropped(&mut self, paths: &[PathBuf]) {
+        if let Some(path) =
+            paths.iter().find(|path| path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("torrent")))
+        {
+            return self.dropped_torrent(path.clone());
+        }
         match paths.iter().find(|path| manual::is_runnable(path)) {
             Some(path) => self.start_adding(path.clone()),
             None => self.notify_user(t!("Solte um destes arquivos: .{extensions}", extensions = RUNNABLE.join(", ."))),

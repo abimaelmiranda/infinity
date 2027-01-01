@@ -56,6 +56,18 @@ pub fn game(path: PathBuf, title: String) -> Game {
     }
 }
 
+/// Troca somente o arquivo de início e a pasta usada para acompanhar o jogo.
+pub fn change_entrypoint(game: &mut Game, path: PathBuf) -> bool {
+    if game.source != Source::Manual || !is_runnable(&path) || !path.is_file() {
+        return false;
+    }
+    let Launch::Exe { path: current, .. } = &mut game.launch else { return false };
+    game.install_dir = watch_dir(&path);
+    game.installed = true;
+    *current = path;
+    true
+}
+
 /// Pasta cujos processos contam como "o jogo está aberto". Pastas genéricas ficam de
 /// fora, senão qualquer programa dentro delas contaria como tempo jogado.
 fn watch_dir(path: &Path) -> Option<PathBuf> {
@@ -198,6 +210,31 @@ mod tests {
         let found = scan(dir.path());
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].title, "jogo");
+    }
+
+    #[test]
+    fn troca_arquivo_sem_perder_dados_do_jogo() {
+        let dir = tempfile::tempdir().unwrap();
+        let old = dir.path().join("game.exe");
+        let folder = dir.path().join("outro local");
+        fs::create_dir(&folder).unwrap();
+        let script = folder.join(if cfg!(windows) { "Start.CMD" } else { "start.sh" });
+        fs::write(&script, "").unwrap();
+        let mut game = game(old, "Meu jogo".into());
+        game.favorite = true;
+        game.playtime_secs = 42;
+        let id = game.id.clone();
+        if let Launch::Exe { args, .. } = &mut game.launch {
+            *args = "--test".into();
+        }
+        assert!(!change_entrypoint(&mut game, folder.join("missing.exe")));
+        assert!(change_entrypoint(&mut game, script.clone()));
+        assert_eq!(game.id, id);
+        assert_eq!(game.title, "Meu jogo");
+        assert!(game.favorite && game.installed);
+        assert_eq!(game.playtime_secs, 42);
+        assert_eq!(game.install_dir, Some(folder));
+        assert!(matches!(game.launch, Launch::Exe { path, args } if path == script && args == "--test"));
     }
 
     #[test]

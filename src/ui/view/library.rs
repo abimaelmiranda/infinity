@@ -264,6 +264,8 @@ impl Launcher {
     pub fn empty(&self, s: Style) -> Div {
         let (title, text) = if !self.query.is_empty() || self.searching {
             (t!("Busca: {query}{cursor}", query = self.query, cursor = "▏"), t!("Nenhum jogo com esse nome."))
+        } else if self.settings.filters.count() > 0 && self.tab != Tab::Hidden {
+            (t!("Nenhum jogo com esses filtros").into(), t!("Abra Buscar e filtrar para mudar ou limpar os filtros."))
         } else if self.syncing > 0 {
             (t!("Montando sua biblioteca").into(), t!("Lendo Steam e Epic neste PC."))
         } else {

@@ -49,7 +49,7 @@ use std::{
 };
 
 pub const NAME: &str = "Linux";
-pub const RUNNABLE: &[&str] = &["exe", "bat", "sh", "appimage", "desktop", "x86_64"];
+pub const RUNNABLE: &[&str] = &["exe", "bat", "cmd", "sh", "appimage", "desktop", "x86_64"];
 
 pub fn is_first(name: &str) -> bool {
     // Um soquete sem arquivo: some com o processo, mesmo se ele travar. O nome tem limite de tamanho, daí o resumo.

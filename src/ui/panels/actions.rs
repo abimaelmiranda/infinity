@@ -14,11 +14,20 @@ impl Launcher {
     pub(super) fn commands(&self, panel: &Panel) -> Option<(Commands, Option<String>)> {
         Some(match panel {
             Panel::Menu { .. } => (self.menu_commands(), None),
+            Panel::Downloads { .. } => (self.download_commands(), None),
+            Panel::DownloadAdd { .. } => (self.download_add_commands(), None),
+            Panel::DownloadItem { gid, .. } => (self.download_item_commands(gid), Some(gid.clone())),
+            Panel::DownloadPreferences { .. } => (self.download_preferences_commands(), None),
+            Panel::LibraryTools { .. } => (self.library_commands(), None),
+            Panel::LibraryFilter { kind, .. } => (self.filter_commands(*kind), None),
+            Panel::Versions { id, .. } => (self.version_commands(id), Some(id.clone())),
+            Panel::Collections { id, .. } => (self.collection_commands(id), Some(id.clone())),
             Panel::Power { .. } => (self.power_commands(), None),
             Panel::Metrics { .. } => (self.metrics_commands(), None),
             Panel::Options { id, .. } => (self.option_commands(id), Some(id.clone())),
             Panel::Pages { .. } => (self.pages_commands(), None),
             Panel::AddMenu { .. } => (self.add_commands(), None),
+            Panel::Execution { id, .. } => (self.execution_commands(id), Some(id.clone())),
             Panel::Customize { id, .. } => (self.customize_commands(id), Some(id.clone())),
             Panel::Facts { id, .. } => (self.facts_commands(id), Some(id.clone())),
             Panel::Saves { id, list, busy, .. } => (self.saves_commands(id, list, *busy), Some(id.clone())),
@@ -155,6 +164,7 @@ impl Launcher {
         }
         match self.panels.last_mut() {
             Some(Panel::Edit { .. }) => self.confirm_edit(),
+            Some(Panel::DownloadLink { .. }) => self.confirm_download_link(),
             Some(Panel::Candidates { found, selected }) => {
                 if let Some(candidate) = found.get(*selected) {
                     let path = candidate.path.clone();
@@ -229,11 +239,20 @@ impl Launcher {
             // Já saíram como comandos.
             Some(
                 Panel::Menu { .. }
+                | Panel::Downloads { .. }
+                | Panel::DownloadAdd { .. }
+                | Panel::DownloadItem { .. }
+                | Panel::DownloadPreferences { .. }
+                | Panel::LibraryTools { .. }
+                | Panel::LibraryFilter { .. }
+                | Panel::Versions { .. }
+                | Panel::Collections { .. }
                 | Panel::Power { .. }
                 | Panel::Metrics { .. }
                 | Panel::Options { .. }
                 | Panel::AddMenu { .. }
                 | Panel::Pages { .. }
+                | Panel::Execution { .. }
                 | Panel::Customize { .. }
                 | Panel::Facts { .. }
                 | Panel::Saves { .. }

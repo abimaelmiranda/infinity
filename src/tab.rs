@@ -1,7 +1,7 @@
 //! Abas do alto da tela e que jogos cada uma mostra.
 use crate::{
-    model::{Game, Source},
-    t,
+    model::{Game, Launch, Source},
+    recomps, t,
 };
 use serde::{Deserialize, Serialize};
 
@@ -16,14 +16,79 @@ pub enum Tab {
     /// Jogos de fora das lojas.
     Computer,
     Emulated,
+    Console(Console),
+    Recompiled,
     Hidden,
     /// Busca nas lojas; não mostra a biblioteca.
     Shop,
 }
 
+/// Consoles que o catálogo já oferece, com abas opcionais para ROMs e recompilações.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Console {
+    Ps1,
+    Ps2,
+    Ps3,
+    Ps4,
+    Psp,
+    Ds,
+    Gba,
+    N64,
+    Wii,
+    X360,
+}
+
+impl Console {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Ps1 => "PS1",
+            Self::Ps2 => "PS2",
+            Self::Ps3 => "PS3",
+            Self::Ps4 => "PS4",
+            Self::Psp => "PSP",
+            Self::Ds => "Nintendo DS",
+            Self::Gba => "Game Boy / GBA",
+            Self::N64 => "Nintendo 64",
+            Self::Wii => "GameCube / Wii",
+            Self::X360 => "Xbox 360",
+        }
+    }
+
+    fn accepts(self, game: &Game) -> bool {
+        let system = match self {
+            Self::Ps1 => "ps1",
+            Self::Ps2 => "ps2",
+            Self::Ps3 => "ps3",
+            Self::Ps4 => "ps4",
+            Self::Psp => "psp",
+            Self::Ds => "ds",
+            Self::Gba => "gba",
+            Self::N64 => "n64",
+            Self::Wii => "wii",
+            Self::X360 => "x360",
+        };
+        if let Launch::Rom { system: own, .. } = &game.launch {
+            return own == system;
+        }
+        if !game.id.starts_with("recomp:") {
+            return false;
+        }
+        let console = match self {
+            Self::Ps1 => "PlayStation",
+            Self::Ps2 => "PlayStation 2",
+            Self::Ps3 => "PlayStation 3",
+            Self::Ps4 => "PlayStation 4",
+            Self::Wii => "GameCube",
+            _ => self.label(),
+        };
+        recomps::in_library(&game.id).any(|recomp| recomp.console == console)
+    }
+}
+
 impl Tab {
     /// Na ordem em que aparecem.
-    pub const ALL: [Tab; 9] = [
+    pub const ALL: [Tab; 20] = [
         Tab::Games,
         Tab::Favorites,
         Tab::Installed,
@@ -31,6 +96,17 @@ impl Tab {
         Tab::Epic,
         Tab::Computer,
         Tab::Emulated,
+        Tab::Console(Console::Ps1),
+        Tab::Console(Console::Ps2),
+        Tab::Console(Console::Ps3),
+        Tab::Console(Console::Ps4),
+        Tab::Console(Console::Psp),
+        Tab::Console(Console::Ds),
+        Tab::Console(Console::Gba),
+        Tab::Console(Console::N64),
+        Tab::Console(Console::Wii),
+        Tab::Console(Console::X360),
+        Tab::Recompiled,
         Tab::Hidden,
         Tab::Shop,
     ];
@@ -44,6 +120,8 @@ impl Tab {
             Tab::Epic => "Epic",
             Tab::Computer => t!("Meu PC"),
             Tab::Emulated => t!("Emulados"),
+            Tab::Console(console) => console.label(),
+            Tab::Recompiled => t!("Recompilações"),
             Tab::Hidden => t!("Ocultos"),
             Tab::Shop => t!("Loja"),
         }
@@ -61,6 +139,8 @@ impl Tab {
             Tab::Epic => game.source == Source::Epic,
             Tab::Computer => game.source == Source::Manual && !game.is_rom(),
             Tab::Emulated => game.is_rom(),
+            Tab::Console(console) => console.accepts(game),
+            Tab::Recompiled => game.id.starts_with("recomp:"),
         }
     }
 
@@ -91,6 +171,29 @@ mod tests {
     fn emulado_tem_aba_propria() {
         assert!(Tab::Emulated.accepts(&rom()) && Tab::Games.accepts(&rom()));
         assert!(!Tab::Computer.accepts(&rom()));
+    }
+
+    #[test]
+    fn abas_de_console_e_recomp_sao_opcionais_e_classificam_jogos() {
+        let game = rom();
+        assert!(Tab::Console(Console::Psp).accepts(&game));
+        assert!(!Tab::Console(Console::Ps2).accepts(&game));
+        assert!(!Tab::Recompiled.accepts(&game));
+        let recomp = recomps::of("Nintendo 64").next().unwrap();
+        let game = Game::new(
+            recomp.game_id(),
+            Source::Manual,
+            recomp.game.clone(),
+            Launch::Exe { path: "game.exe".into(), args: String::new() },
+        );
+        assert!(Tab::Console(Console::N64).accepts(&game));
+        assert!(Tab::Recompiled.accepts(&game));
+        assert!(!Tab::Console(Console::Ps2).accepts(&game));
+        let defaults = crate::settings::Settings::default();
+        assert!(!defaults.tabs.iter().any(|tab| matches!(tab, Tab::Console(_) | Tab::Recompiled)));
+        let chosen = [Tab::Console(Console::Ps2), Tab::Recompiled];
+        let serialized = serde_json::to_string(&chosen).unwrap();
+        assert_eq!(serde_json::from_str::<Vec<Tab>>(&serialized).unwrap(), chosen);
     }
 
     #[test]

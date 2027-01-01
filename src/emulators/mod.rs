@@ -162,21 +162,43 @@ impl System {
         let dir = self.dir(root);
         match &self.firmware {
             Firmware::None => true,
-            Firmware::Bios(folder) => fs::read_dir(dir.join(folder)).into_iter().flatten().flatten().any(|entry| {
-                // Uma BIOS de PlayStation tem pelo menos 512 KB; os outros arquivos da pasta são menores.
-                entry.metadata().is_ok_and(|data| data.is_file() && data.len() >= 512 * 1024)
-            }),
+            Firmware::Bios(folder) => fs::read_dir(dir.join(folder))
+                .into_iter()
+                .flatten()
+                .flatten()
+                .any(|entry| self.valid_bios(&entry.path())),
             Firmware::Ps3 => dir.join("portable/dev_flash/vsh/etc/version.txt").is_file(),
         }
+    }
+
+    fn valid_bios(&self, file: &Path) -> bool {
+        // As ROMs de BIOS são imagens brutas. Um ZIP grande não significa que a BIOS está disponível.
+        let size = match self.id.as_str() {
+            "ps1" => 512 * 1024,
+            "ps2" => 4 * 1024 * 1024,
+            _ => return false,
+        };
+        file.metadata().is_ok_and(|data| data.is_file() && data.len() == size)
+            && !file
+                .extension()
+                .is_some_and(|ext| ["zip", "7z", "rar", "gz"].iter().any(|known| ext.eq_ignore_ascii_case(known)))
     }
 
     pub fn add_firmware(&self, root: &Path, file: &Path) -> Result<()> {
         match &self.firmware {
             Firmware::None => {}
             Firmware::Bios(folder) => {
+                if !self.valid_bios(file) {
+                    bail!(t!(
+                        "Escolha a BIOS extraída do console, em vez de um arquivo compactado ou de outro console"
+                    ));
+                }
                 let folder = self.dir(root).join(folder);
                 fs::create_dir_all(&folder)?;
-                fs::copy(file, folder.join(file.file_name().context(t!("arquivo sem nome"))?))?;
+                let target = folder.join(file.file_name().context(t!("arquivo sem nome"))?);
+                if fs::canonicalize(&target).ok().as_ref() != Some(&fs::canonicalize(file)?) {
+                    fs::copy(file, target)?;
+                }
             }
             Firmware::Ps3 => {
                 let program = self.program(root)?;
@@ -224,5 +246,15 @@ mod tests {
         system.add_firmware(dir.path(), &bios).unwrap();
         assert!(system.has_firmware(dir.path()));
         assert!(find("psp").unwrap().has_firmware(dir.path()));
+        let ps2 = find("ps2").unwrap();
+        assert!(ps2.add_firmware(dir.path(), &bios).is_err());
+        let archive = dir.path().join("bios.zip");
+        fs::write(&archive, vec![0; 4 * 1024 * 1024]).unwrap();
+        assert!(ps2.add_firmware(dir.path(), &archive).is_err());
+        let ps2_bios = dir.path().join("ps2.bin");
+        fs::write(&ps2_bios, vec![0; 4 * 1024 * 1024]).unwrap();
+        ps2.add_firmware(dir.path(), &ps2_bios).unwrap();
+        assert!(ps2.has_firmware(dir.path()));
+        ps2.add_firmware(dir.path(), &ps2.dir(dir.path()).join("bios/ps2.bin")).unwrap();
     }
 }

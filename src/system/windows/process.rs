@@ -119,6 +119,13 @@ pub fn comparable(path: &Path) -> PathBuf {
     PathBuf::from(text.strip_prefix(r"\\?\").unwrap_or(&text))
 }
 
+/// O lugar de verdade de uma pasta, no formato que todo programa entende. `None` quando ele não existe nesse formato,
+/// como em um disco de rede.
+pub fn real(dir: &Path) -> Option<PathBuf> {
+    let real = dir.canonicalize().ok()?.to_string_lossy().strip_prefix(r"\\?\")?.to_string();
+    (real.as_bytes().get(1) == Some(&b':')).then(|| real.into())
+}
+
 /// O Windows só abre um `.ps1` pelo PowerShell e, de fábrica, recusa os que vêm da internet.
 pub fn program_or_script(path: &Path) -> Command {
     if path.extension().is_none_or(|extension| extension != "ps1") {

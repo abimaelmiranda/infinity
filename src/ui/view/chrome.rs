@@ -35,6 +35,19 @@ impl Launcher {
             .items_center()
             .justify_between()
             .child(tabs)
+            .children((self.settings.filters.count() > 0 && !matches!(self.tab, Tab::Hidden | Tab::Shop)).then(|| {
+                div()
+                    .id("filtros-ativos")
+                    .cursor_pointer()
+                    .px(s.px(10.))
+                    .text_size(s.px(20.))
+                    .text_color(s.accent)
+                    .child(self.filter_badge())
+                    .on_click(cx.listener(|launcher, _, _, cx| {
+                        launcher.open_library_tools();
+                        cx.notify();
+                    }))
+            }))
             .child(self.clock(s))
     }
 
@@ -52,6 +65,15 @@ impl Launcher {
             (Some(running), _, _) => t!("Abrindo {title}…", title = running.title),
             (_, true, _) => t!("Sincronizando…").into(),
             (_, _, true) => t!("Baixando capas…").into(),
+            _ if self.downloads.snapshot.items.iter().any(|item| {
+                matches!(
+                    item.status,
+                    infinity::download_center::Status::Active | infinity::download_center::Status::Seeding
+                )
+            }) =>
+            {
+                self.download_badge()
+            }
             _ => String::new(),
         };
         div()

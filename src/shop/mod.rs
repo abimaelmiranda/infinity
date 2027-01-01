@@ -9,14 +9,11 @@ mod product;
 mod steam;
 
 pub use art::{covers, hero};
-pub use price::{Offer, Price, Sale, reais};
+pub use price::{Offer, Price, Sale};
 pub use product::Product;
 
 use crate::{model::Source, storage::Storage};
 use anyhow::{Result, bail};
-
-/// País dos preços, que por enquanto saem sempre em reais.
-const COUNTRY: &str = "BR";
 
 const SHOPS: [&dyn Shop; 2] = [&steam::SteamShop, &epic::EpicShop];
 

@@ -102,7 +102,7 @@ impl Launcher {
                 let lines = if self.keyboard.is_some() { 5. } else { 12. };
                 passage(value, after, lines, s).into_any_element()
             }
-            Panel::Address { value } => field(value, s).into_any_element(),
+            Panel::Address { value } | Panel::DownloadLink { value } => field(value, s).into_any_element(),
             Panel::Add { title, searching, .. } => div()
                 .flex()
                 .flex_col()
@@ -157,15 +157,25 @@ impl Launcher {
             Panel::Files { error: Some(error), .. } => {
                 problem(error, t!("Volte e escolha outra pasta."), s).into_any_element()
             }
-            Panel::Files { purpose, trail, entries, .. } if entries.is_empty() && !purpose.accepts_folder(trail) => {
+            Panel::Files { purpose, trail, entries, .. }
+                if entries.is_empty() && !purpose.accepts_folder(trail) && purpose.reset_label().is_none() =>
+            {
                 let text = match purpose {
-                    Purpose::Game => t!("Nenhum jogo ou subpasta aqui."),
+                    Purpose::Game | Purpose::Entrypoint(_) => t!("Nenhum jogo ou subpasta aqui."),
                     Purpose::Firmware(_) => t!("Nenhuma BIOS ou subpasta aqui."),
+                    Purpose::TorrentFile => t!("Nenhum arquivo torrent ou subpasta aqui."),
                     Purpose::Recomp(_) => t!("Nenhum arquivo do tipo que este jogo usa."),
                     _ => t!("Nenhuma imagem ou subpasta aqui."),
                 };
                 div().text_color(rgb(s.theme.muted)).child(text).into_any_element()
             }
+            Panel::DownloadItem { gid, .. } => div()
+                .flex()
+                .flex_col()
+                .gap(s.px(24.))
+                .children(self.download_fraction(gid).map(|fraction| bar(fraction, s)))
+                .child(self.row_list(panel, s, cx))
+                .into_any_element(),
             Panel::Emulator { system, .. } => div()
                 .flex()
                 .flex_col()
@@ -218,11 +228,20 @@ impl Launcher {
     fn row_list(&self, panel: &Panel, s: Style, cx: &mut Context<Self>) -> Div {
         let selected = match panel {
             Panel::Menu { selected }
+            | Panel::Downloads { selected }
+            | Panel::DownloadAdd { selected }
+            | Panel::DownloadItem { selected, .. }
+            | Panel::DownloadPreferences { selected }
+            | Panel::LibraryTools { selected }
+            | Panel::LibraryFilter { selected, .. }
+            | Panel::Versions { selected, .. }
+            | Panel::Collections { selected, .. }
             | Panel::Power { selected }
             | Panel::Metrics { selected }
             | Panel::Options { selected, .. }
             | Panel::AddMenu { selected }
             | Panel::Pages { selected }
+            | Panel::Execution { selected, .. }
             | Panel::Customize { selected, .. }
             | Panel::Facts { selected, .. }
             | Panel::Emulators { selected }

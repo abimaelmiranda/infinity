@@ -229,6 +229,9 @@ impl Launcher {
 
     fn toggle_tab(&mut self, tab: Tab) {
         flip(&mut self.settings.tabs, tab);
+        if self.tab == tab && !self.settings.tabs.contains(&tab) {
+            self.set_tab(Tab::Games);
+        }
         self.motion.tabs = self.tab_index() as f32;
         self.report(self.storage.save_settings(&self.settings));
     }

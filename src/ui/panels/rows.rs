@@ -81,7 +81,7 @@ impl Launcher {
                     };
                     row(entry.name.clone(), detail)
                 });
-                here.into_iter().chain(entries).collect()
+                here.into_iter().chain(purpose.reset_label().map(|label| row(label, ""))).chain(entries).collect()
             }
             Panel::Artwork { found, .. } => [row(t!("Escolher um arquivo"), "")]
                 .into_iter()

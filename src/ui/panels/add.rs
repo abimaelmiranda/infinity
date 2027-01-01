@@ -156,6 +156,10 @@ impl Launcher {
         if !self.library.get(&id).is_some_and(|game| self.tab.accepts(game)) {
             self.tab = Tab::Games;
         }
+        if self.library.get(&id).is_some_and(|game| !self.settings.filters.accepts(game)) {
+            self.settings.filters = infinity::model::LibraryFilter::default();
+            self.report(self.storage.save_settings(&self.settings));
+        }
         self.query.clear();
         self.searching = false;
         self.reorder(Some(id));

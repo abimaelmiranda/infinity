@@ -120,6 +120,7 @@ pub struct Launcher {
     enriching: Job,
     translating: Job,
     transfers: Transfers,
+    downloads: panels::downloads::Center,
     updates: Updates,
     /// Jogos que já avisaram, nesta sessão, que ninguém sabe onde eles salvam.
     unknown_saves: Vec<String>,
@@ -241,6 +242,7 @@ impl Launcher {
             enriching: Job::default(),
             translating: Job::default(),
             transfers: Transfers::default(),
+            downloads: panels::downloads::Center::default(),
             updates: Updates::find_support(),
             unknown_saves: Vec::new(),
             achievements: Achievements::default(),
@@ -269,6 +271,9 @@ impl Launcher {
         // Imagens temporárias da sessão passada.
         infinity::shop::clear_cache(&launcher.storage);
         _ = std::fs::remove_dir_all(launcher.storage.thumbs_dir());
+        if infinity::download_center::has_session(&launcher.storage) {
+            launcher.ensure_downloads();
+        }
         launcher.reorder(None);
         if launcher.settings.sync_on_start {
             launcher.first_sync();

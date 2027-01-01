@@ -3,7 +3,6 @@ use crate::ui::{
     Launcher,
     panels::{
         commands::{Command, Commands},
-        edit::Edit,
         recomps::Task,
         row,
     },
@@ -20,10 +19,11 @@ impl Launcher {
     pub(super) fn menu_commands(&self) -> Commands {
         let syncing = if self.syncing > 0 { t!("em andamento") } else { "" };
         let mut list = vec![
-            (Command::Search, row(t!("Buscar na biblioteca"), "")),
+            (Command::LibraryTools, row(t!("Buscar e filtrar"), self.filter_badge())),
             (Command::Add, row(t!("Adicionar jogo"), t!("arquivo ou pasta"))),
             (Command::Emulators, row(t!("Emuladores"), t!("consoles e portáteis"))),
             (Command::Recomps, row(t!("Recompilações"), t!("jogos de console refeitos para PC"))),
+            (Command::Downloads, row(t!("Downloads"), self.download_badge())),
             (Command::Sync, row(t!("Sincronizar lojas"), syncing)),
             (Command::Settings, row(t!("Configurações"), "")),
             (Command::Energy, row(t!("Energia"), t!("suspender, reiniciar e desligar"))),
@@ -38,7 +38,7 @@ impl Launcher {
 
     pub(super) fn add_commands(&self) -> Commands {
         vec![
-            (Command::AddFile, row(t!("Escolher o executável"), "")),
+            (Command::AddFile, row(t!("Escolher arquivo de início"), "")),
             (Command::ScanUsual, row(t!("Procurar neste PC"), t!("pastas Games e Jogos"))),
             (Command::ScanFolder, row(t!("Procurar em uma pasta"), "")),
         ]
@@ -116,11 +116,14 @@ impl Launcher {
             (Command::Details, row(t!("Buscar informações"), t!("na Steam e na IGN"))),
             (Command::Facts, row(t!("Editar informações"), t!("nome, descrição, gênero e data"))),
         ];
+        if self.library.versions(id).len() > 1 {
+            list.push((Command::Versions, row(t!("Versão preferida"), t!("escolher a loja"))));
+        }
         if self.shows_squares() {
             list.insert(1, (Command::Square, row(t!("Trocar capa quadrada"), "")));
         }
-        if let Some(Launch::Exe { args, .. }) = self.library.get(id).map(|game| &game.launch) {
-            list.push((Command::Edit(Edit::Args), row(t!("Argumentos"), args.clone())));
+        if self.library.get(id).is_some_and(|game| matches!(game.launch, Launch::Exe { .. })) {
+            list.push((Command::Execution, row(t!("Opções de inicialização"), "")));
         }
         list
     }

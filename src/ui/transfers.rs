@@ -26,6 +26,13 @@ pub struct Transfers {
 
 impl Transfers {
     /// Alguma instalação ou atualização pedida aqui está em andamento.
+    pub fn ids(&self) -> Vec<String> {
+        let mut ids: Vec<_> = self.ours.keys().chain(self.theirs.keys()).cloned().collect();
+        ids.sort();
+        ids.dedup();
+        ids
+    }
+
     pub fn any_ours(&self) -> bool {
         !self.ours.is_empty()
     }

@@ -51,7 +51,7 @@ mod tests {
     };
 
     fn product(title: &str, source: Source, cents: u64) -> Product {
-        let sale = Sale::Paid(Price { full: cents, now: cents });
+        let sale = Sale::Paid(Price::regional(cents, cents, "BRL", 2));
         let offer = Offer { source, sale, bundle: None, app: String::new(), web: String::new() };
         Product { title: title.into(), offers: vec![offer], ..Product::default() }
     }

@@ -1,6 +1,7 @@
 //! Os ajustes de uma recompilação instalada.
 use super::{Recomp, all};
 use crate::{
+    system::process::unlinked,
     t,
     tuning::{Tuner, Tuning},
 };
@@ -26,7 +27,7 @@ impl Recomp {
     /// O programa que, aberto sem argumentos, mostra as opções completas do projeto.
     pub fn launcher(&self, root: &Path) -> Option<PathBuf> {
         let name = self.install.as_ref()?.launcher.as_ref()?;
-        Some(self.dir(root).join(self.installed(root)?.program).with_file_name(name))
+        Some(unlinked(&self.dir(root).join(self.installed(root)?.program).with_file_name(name)))
     }
 }
 

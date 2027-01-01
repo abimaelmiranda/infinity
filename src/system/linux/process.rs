@@ -92,7 +92,19 @@ pub fn comparable(path: &Path) -> PathBuf {
     path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
 }
 
+pub fn real(dir: &Path) -> Option<PathBuf> {
+    dir.canonicalize().ok()
+}
+
 pub fn program_or_script(path: &Path) -> Command {
+    use std::os::unix::fs::PermissionsExt;
+    if path.extension().is_some_and(|kind| kind.eq_ignore_ascii_case("sh"))
+        && !std::fs::metadata(path).is_ok_and(|data| data.permissions().mode() & 0o111 != 0)
+    {
+        let mut command = Command::new("bash");
+        command.arg(path);
+        return command;
+    }
     Command::new(path)
 }
 

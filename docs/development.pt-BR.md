@@ -70,6 +70,8 @@ As regras de organização e o vocabulário para quem vem de C# ou Java estão e
 - `src/web`: páginas da web, e o controle como mouse e teclado nelas. `src/ui/web` abre, mostra e fecha.
 - `src/ui/mod.rs`: o estado. `messages.rs` recebe o que as threads mandam; `browse.rs`, `input.rs`, `typing.rs`,
   `playing.rs` e `shop.rs` mudam o estado. `keyboard.rs` são as teclas do teclado virtual.
+- `src/download_center`: fila HTTP e BitTorrent, instalação do aria2, RPC privado e histórico. O binário oficial é fixado na versão 1.37.0; o SHA-256 foi calculado do artefato oficial. `INFINITY_ARIA2` permite indicar outro binário para testes. Os testes sintéticos ignorados usam servidor HTTP local e torrent gerado por eles.
+- `src/ui/panels/downloads`: ações e preferências do painel central, sem bloquear a interface. O aria2 roda separado (GPL-2.0 com exceção OpenSSL, licenças no próprio pacote).
 - `src/ui/transfers.rs`, `job.rs`, `motion.rs` e `panels/stack.rs`: downloads, buscas em segundo plano, animações e
   painéis abertos, cada um com seu estado.
 - `src/system`: tudo que o app pede ao sistema operacional: cofre, janelas, processos, controle, volume, FPS, energia,

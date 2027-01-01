@@ -3,8 +3,10 @@ use crate::ui::{
     Launcher,
     panels::{
         Panel, Row,
+        downloads::Preference,
         edit::Edit,
         emulators::Task,
+        execution::ExecutionField,
         explorer::Purpose,
         question::Question,
         recomps,
@@ -15,7 +17,7 @@ use crate::ui::{
 use gpui::{Context, Window};
 use infinity::{
     epic, manual,
-    model::{ArtKind, Source},
+    model::{ArtKind, FilterKind, Source},
     recomps::Recomp,
     retro, sgdb, steam,
     system::{self, power::Power},
@@ -37,6 +39,28 @@ pub enum Command {
     /// Mostra a aba dos ocultos até a pessoa sair dela.
     Hidden,
     Search,
+    Downloads,
+    DownloadInstall,
+    DownloadRefresh,
+    DownloadAdd,
+    DownloadLink,
+    DownloadTorrent,
+    DownloadEntry(usize),
+    DownloadTransfer(usize),
+    DownloadAct(infinity::download_center::Action),
+    DownloadFolder,
+    DownloadPreferences,
+    DownloadDefaultFolder,
+    DownloadPolicy(Preference),
+    LibraryTools,
+    Filter(FilterKind),
+    FilterValue(usize),
+    ClearFilters,
+    GroupVersions,
+    Versions,
+    PickVersion(usize),
+    Collections,
+    ToggleCollection(usize),
     Sync,
     Steam,
     Epic,
@@ -74,10 +98,15 @@ pub enum Command {
     Hide,
     /// Imagens, nome e informações do jogo.
     Customize,
+    Execution,
+    ExecutionPath(ExecutionField),
+    ScriptConsole,
+    Runner,
     /// As informações do jogo, para corrigir à mão.
     Facts,
     /// Abre o campo de uma delas, do título ou dos argumentos.
     Edit(Edit),
+    Entrypoint,
     RestoreFacts,
     /// As cópias do save.
     Saves,
@@ -144,6 +173,10 @@ impl Launcher {
         let id = id.unwrap_or_default();
         match command {
             Command::Add => self.panels.push(Panel::AddMenu { selected: 0 }),
+            Command::Execution => self.panels.push(Panel::Execution { id, selected: 0 }),
+            Command::ExecutionPath(field) => self.open_execution_path(id, field),
+            Command::ScriptConsole => self.toggle_script_console(&id),
+            Command::Runner => self.cycle_runner(&id),
             Command::Customize => self.panels.push(Panel::Customize { id, selected: 0 }),
             Command::AddFile => self.open_files(Purpose::Game),
             Command::ScanUsual => {
@@ -159,6 +192,28 @@ impl Launcher {
                 self.panels.clear();
                 self.set_tab(Tab::Hidden);
             }
+            Command::Downloads => self.open_downloads(),
+            Command::DownloadInstall => self.request_download(infinity::download_center::Request::Install),
+            Command::DownloadRefresh => self.request_download(infinity::download_center::Request::Refresh),
+            Command::DownloadAdd => self.panels.push(Panel::DownloadAdd { selected: 0 }),
+            Command::DownloadLink => self.panels.push(Panel::DownloadLink { value: String::new() }),
+            Command::DownloadTorrent => self.open_files(Purpose::TorrentFile),
+            Command::DownloadEntry(index) => self.open_download_item(index),
+            Command::DownloadTransfer(index) => self.open_store_transfer(index),
+            Command::DownloadAct(action) => self.download_action(action, id),
+            Command::DownloadFolder => self.download_open_folder(&id),
+            Command::DownloadPreferences => self.panels.push(Panel::DownloadPreferences { selected: 0 }),
+            Command::DownloadDefaultFolder => self.open_download_default_folder(),
+            Command::DownloadPolicy(preference) => self.download_policy(preference),
+            Command::LibraryTools => self.open_library_tools(),
+            Command::Filter(kind) => self.open_filter(kind),
+            Command::FilterValue(index) => self.pick_filter(index),
+            Command::ClearFilters => self.clear_filters(),
+            Command::GroupVersions => self.toggle_grouping(),
+            Command::Versions => self.open_versions(id),
+            Command::PickVersion(index) => self.pick_version(&id, index),
+            Command::Collections => self.panels.push(Panel::Collections { id, selected: 0 }),
+            Command::ToggleCollection(index) => self.toggle_collection(&id, index),
             Command::Search => {
                 self.panels.clear();
                 if self.in_shop() {
@@ -257,6 +312,7 @@ impl Launcher {
             }
             Command::Facts => self.panels.push(Panel::Facts { id, selected: 0 }),
             Command::Edit(field) => self.open_edit(id, field),
+            Command::Entrypoint => self.open_entrypoint(id),
             Command::RestoreFacts => self.restore_facts(&id),
             Command::Saves => self.open_saves(id),
             Command::KeepSave => self.keep_save_now(&id),

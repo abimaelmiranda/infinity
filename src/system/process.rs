@@ -34,6 +34,13 @@ pub fn runs_from(pid: u32, dir: &Path) -> bool {
     path(pid).is_some_and(|path| os::process::comparable(&path).starts_with(os::process::comparable(dir)))
 }
 
+/// O mesmo programa pelo lugar de verdade da pasta dele: alguns se recusam a abrir por uma pasta ligada a outra.
+pub fn unlinked(program: &Path) -> PathBuf {
+    let real =
+        program.parent().zip(program.file_name()).and_then(|(dir, name)| Some(os::process::real(dir)?.join(name)));
+    real.unwrap_or_else(|| program.to_path_buf())
+}
+
 /// Encerra na hora, sem dar chance de salvar.
 pub fn kill(pid: u32) -> Result<()> {
     os::process::kill(pid)
@@ -124,6 +131,19 @@ mod tests {
         assert!(made.unwrap().status.success());
         assert!(runs_from(std::process::id(), &link));
         std::fs::remove_dir(link).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn acha_o_lugar_de_verdade() {
+        let dir = tempfile::tempdir().unwrap();
+        let (link, exe) = (dir.path().join("ligada"), std::env::current_exe().unwrap());
+        let made = Command::new("cmd").args(["/c", "mklink", "/J"]).arg(&link).arg(exe.parent().unwrap()).output();
+        assert!(made.unwrap().status.success());
+        let found = unlinked(&link.join(exe.file_name().unwrap()));
+        std::fs::remove_dir(&link).unwrap();
+        assert!(found.is_file() && !found.starts_with(&link) && !found.to_string_lossy().starts_with(r"\\"));
+        assert_eq!(unlinked(Path::new("nao-existe/a.exe")), Path::new("nao-existe/a.exe"));
     }
 
     #[test]

@@ -1,5 +1,5 @@
 //! Loja da Steam: a busca dá os números e o catálogo, os preços e a arte.
-use super::{COUNTRY, Offer, Price, Product, Sale, Shop, matching::key};
+use super::{Offer, Price, Product, Sale, Shop, matching::key};
 use crate::{language::Language, model::Source, steam::store};
 use anyhow::Result;
 
@@ -22,8 +22,11 @@ impl Shop for SteamShop {
 
 fn product(item: store::Item) -> Product {
     let appid = item.appid;
+    let country = crate::system::language::country();
     let sale = match &item.price {
-        Some(price) if price.now > 0 => Sale::Paid(Price { full: price.full, now: price.now }),
+        Some(price) if price.now > 0 => {
+            Sale::Paid(Price::from_steam(price.full, price.now, &price.formatted_full, &price.formatted_now, &country))
+        }
         Some(_) => Sale::Free,
         None if item.is_free => Sale::Free,
         None => Sale::Closed,
@@ -33,7 +36,7 @@ fn product(item: store::Item) -> Product {
         sale,
         bundle: item.price.map(|price| price.package).filter(|name| !key(name).starts_with(&key(&item.name))),
         app: format!("steam://store/{appid}"),
-        web: format!("https://store.steampowered.com/app/{appid}/?cc={COUNTRY}&l={}", Language::active().steam()),
+        web: format!("https://store.steampowered.com/app/{appid}/?cc={country}&l={}", Language::active().steam()),
     };
     Product {
         id: format!("steam-{appid}"),

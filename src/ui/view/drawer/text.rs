@@ -23,6 +23,15 @@ impl Launcher {
         let name = |id: &str| self.library.get(id).map(|game| game.title.clone()).unwrap_or_default();
         match panel {
             Panel::Menu { .. } => (t!("Menu").into(), String::new()),
+            Panel::Downloads { .. } => (t!("Downloads").into(), self.download_summary()),
+            Panel::DownloadAdd { .. } => (t!("Adicionar download").into(), String::new()),
+            Panel::DownloadLink { .. } => (t!("Link ou magnet").into(), t!("Cole ou digite o endereço do arquivo ou magnet.").into()),
+            Panel::DownloadItem { gid, .. } => self.download_item_text(gid),
+            Panel::DownloadPreferences { .. } => (t!("Preferências de download").into(), t!("Os limites valem para os downloads de arquivos do Infinity.").into()),
+            Panel::LibraryTools { .. } => (t!("Buscar e filtrar").into(), self.library_summary()),
+            Panel::LibraryFilter { kind, .. } => (kind.label().into(), String::new()),
+            Panel::Versions { id, .. } => (t!("Versão preferida").into(), name(id)),
+            Panel::Collections { id, .. } => (t!("Coleções").into(), name(id)),
             Panel::Power { .. } => (t!("Energia").into(), String::new()),
             Panel::Metrics { .. } => (t!("O que o contador mostra").into(), String::new()),
             Panel::Emulators { .. } => (
@@ -41,9 +50,12 @@ impl Launcher {
             ),
             Panel::Address { .. } => (t!("Abrir uma página").into(), t!("Escreva um endereço ou o que quer buscar.").into()),
             Panel::AddMenu { .. } => (t!("Adicionar jogo").into(), t!("Você também pode arrastar um .exe para a janela.").into()),
+            Panel::Execution { id, .. } => (t!("Opções de inicialização").into(), name(id)),
             Panel::Customize { id, .. } => (t!("Personalizar").into(), name(id)),
             Panel::Edit { id, field: Edit::Title, .. } => (t!("Nome").into(), name(id)),
+            Panel::Edit { field: Edit::Collections, .. } => (t!("Coleções").into(), t!("Separe os nomes por vírgulas. Deixe vazio para remover todas as coleções.").into()),
             Panel::Edit { id, field: Edit::Args, .. } => (t!("Argumentos").into(), t!("Passados para {name}", name = name(id))),
+            Panel::Edit { field: Edit::Execution(field), .. } => (field.label().into(), field.hint().into()),
             Panel::Edit { field: Edit::Fact(fact), .. } => (fact.label().into(), fact.hint().into()),
             Panel::Facts { id, .. } => (t!("Editar informações").into(), name(id)),
             Panel::Saves { id, list, .. } => {
@@ -134,6 +146,11 @@ impl Launcher {
             Panel::Files { purpose, trail, .. } => {
                 let title = match purpose {
                     Purpose::Game => t!("Escolha o jogo").into(),
+                    Purpose::TorrentFile => t!("Escolha o arquivo torrent").into(),
+                    Purpose::DownloadDestination(_) => t!("Onde guardar o download?").into(),
+                    Purpose::DownloadDefaultFolder => t!("Pasta padrão de download").into(),
+                    Purpose::Entrypoint(_) => t!("Escolha o arquivo de início").into(),
+                    Purpose::ExecutionPath(_, field) => field.label().into(),
                     Purpose::Folder => t!("Escolha a pasta").into(),
                     Purpose::Roms(_) => t!("Onde estão os jogos?").into(),
                     Purpose::Firmware(_) => t!("Escolha a BIOS").into(),

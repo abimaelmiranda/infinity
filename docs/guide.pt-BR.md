@@ -10,6 +10,7 @@ O que cada parte faz e onde fica. A apresentação está no [README](../README.p
 [De onde vêm os jogos](#de-onde-vêm-os-jogos) ·
 [Loja](#loja) ·
 [Instalar jogos](#instalar-jogos) ·
+[Downloads](#downloads) ·
 [Capas e informações](#capas-e-informações) ·
 [Saves](#saves) ·
 [Conquistas](#conquistas) ·
@@ -74,9 +75,29 @@ item com **atualize o Infinity** precisa de uma versão mais nova do app.
 - **Steam**, sem login: instalados, já jogados e o tempo de jogo, lidos do cliente local.
 - **Steam**, com login por QR code: a biblioteca inteira da conta. A sessão se renova sozinha.
 - **Epic Games**, sem login: instalados pelo launcher. Com login, feito dentro do app: a biblioteca inteira.
-- **Fora das lojas**: menu > Adicionar jogo escolhe um executável ou procura em pastas; também dá para arrastar um
-  `.exe` para a janela. O nome é procurado na Steam, no SteamGridDB e na IGN, então jogo que não está na Steam também
+- **Fora das lojas**: menu > Adicionar jogo escolhe um arquivo de início (`.exe`, `.cmd`, `.bat` ou `.sh` no Linux) ou procura em pastas; também dá para arrastar um
+  arquivo compatível para a janela. O nome é procurado na Steam, no SteamGridDB e na IGN, então jogo que não está na Steam também
   ganha capa e descrição.
+  Para trocar o arquivo de um jogo manual já cadastrado, use Opções > Personalizar > Opções de inicialização > Trocar arquivo de início. O histórico e o nome são mantidos.
+
+### Organizar jogos
+
+Menu > Buscar e filtrar reúne a busca, coleções, gênero, plataforma, situação e agrupamento das versões das lojas.
+Os filtros podem ser combinados e o cabeçalho sinaliza quando estão ativos. Limpar filtros e busca volta à biblioteca completa.
+Crie ou associe coleções a um jogo em Personalizar > Editar informações > Coleções. Marque as existentes ou crie e edite os nomes separados por vírgulas.
+Os jogos da Steam e da Epic com a mesma identificação compatível aparecem juntos quando o agrupamento está ligado; cada loja
+mantém sua própria ficha, e as abas de loja continuam mostrando suas versões. Em Personalizar > Versão preferida, escolha
+qual versão aparece na biblioteca geral. O painel de busca também mostra o total de jogos e o tempo jogado registrado.
+
+### Opções de inicialização
+
+Em Personalizar > Opções de inicialização, os jogos abertos por um arquivo próprio podem escolher o arquivo de início,
+argumentos, pasta de trabalho, variáveis de ambiente (`NOME=valor | OUTRA=valor`) e um programa auxiliar antes e depois do jogo.
+Os `.cmd` e `.bat` abrem sem janela de terminal no Windows por padrão. Ligue Mostrar console do script se precisar interagir com ele.
+Os caminhos são escolhidos pelo navegador do Infinity, com opção de voltar ao padrão. O auxiliar abre separadamente;
+o segundo abre quando o jogo termina e pôde ser acompanhado. As variáveis valem para os processos abertos pelo perfil.
+No Linux, escolha execução automática, nativa ou Proton, e a pasta de uma versão instalada do Proton, se quiser.
+Jogos que abrem pelo cliente da loja mantêm a forma de execução da loja; atalhos `.lnk` e `.url` não aceitam o ambiente personalizado no Windows.
 
 Mais lojas estão por vir.
 
@@ -112,6 +133,23 @@ O Infinity oferece baixá-lo no assistente do primeiro início, em Configuraçõ
 Vem da [página oficial](https://github.com/legendary-gl/legendary/releases), na versão 0.21.1, a que testamos, e só fica
 no disco se o SHA-256 conferir. Vai para a [pasta de dados](#dados). Ele é GPL-3.0 e roda como programa separado. Sem
 ele, os jogos da Epic dependem do launcher.
+
+## Downloads
+
+Menu > Downloads reúne as instalações das lojas, emuladores, recompilações e os arquivos da fila. O motor de arquivos e torrents é o
+[aria2](https://github.com/aria2/aria2), um programa livre separado. No Windows, escolha Baixar motor aria2 para instalá-lo com a verificação
+do SHA-256 fixado; o pacote ocupa cerca de 2,5 MB. No Linux, instale `aria2` pelo gerenciador de pacotes do sistema. O Infinity usa uma conexão
+RPC local com chave aleatória, sem expor o controle pela rede.
+
+- Adicionar download aceita URL HTTP/HTTPS, link magnet ou arquivo `.torrent`. Em Preferências > Pasta padrão de download, escolha um destino fixo para pular a seleção a cada download. Use Perguntar a cada download para voltar à escolha manual; o Infinity lembra a última pasta usada.
+- Abra um item para ver o andamento, conexões de um torrent e velocidade, pausar, retomar, tentar novamente ou abrir a pasta.
+  Remover da lista cancela a tarefa e retira o registro; os arquivos ficam no disco.
+- A fila continua na próxima abertura, e os arquivos incompletos usam os controles de retomada do aria2. O histórico de itens terminados fica na pasta de dados.
+- Preferências reúne o número de downloads simultâneos, os limites globais de download e upload, pausa/retomada da fila e seeding dos novos torrents até 1:1. O padrão termina após o download; durante a transferência o torrent pode enviar partes.
+- As instalações de jogos mantêm as ações oferecidas por cada loja. Os limites próprios do aria2 não controlam a velocidade da Steam ou da Epic.
+
+HTTP usa até oito conexões por servidor quando há suporte a ranges e espaço suficiente para dividir o arquivo. A retomada usa o arquivo de controle do motor; se o servidor não aceitar a retomada, o motor avisa em vez de sobrescrever o arquivo.
+Os links adicionados ficam localmente na fila para que possam ser retomados. O Infinity nunca abre automaticamente os arquivos baixados.
 
 ## Capas e informações
 
@@ -308,7 +346,7 @@ quadrada.
 
 Português, inglês e espanhol. O app segue o idioma do sistema, e dá para fixar outro em Configurações > Aparência >
 Idioma. Os textos que vêm das lojas também são pedidos nesse idioma; os que já estavam na biblioteca ficam como estão.
-Os preços saem sempre em reais.
+Os preços usam o país da configuração regional do sistema e os valores retornados por cada loja. Ofertas com moedas diferentes não são comparadas como se tivessem o mesmo valor.
 
 ## Dados
 
@@ -342,3 +380,5 @@ os relatos são públicos.
 O arquivo leva a versão, o erro e o caminho dele no programa. O conteúdo da memória fica de fora, porque ali pode haver
 uma senha ou uma sessão, e o nome da sua pasta pessoal é trocado por `~`. O texto do erro pode citar um arquivo ou um
 jogo; leia antes de mandar. Algumas falhas em que o Windows encerra o programa na hora não deixam registro.
+
+Em Configurações > Abas, ative abas individuais por console (PS2, PS4 etc.) ou a aba Recompilações. Todas começam desativadas.

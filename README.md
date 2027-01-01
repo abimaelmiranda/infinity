@@ -22,6 +22,7 @@ Free, open source and meant to be cross-platform. For now, only tested on Window
 - **Brings your stores together.** Steam and Epic Games are already supported, with more to come. It also takes any other
   game on your PC. Covers, logos and descriptions arrive on their own.
 - **Installs without opening the store.** Pick a drive and follow the download right there.
+- **Manages downloads.** HTTP files and torrents, with a persistent queue, pause and resume, alongside game installs.
 - **Compares prices.** Searches every supported store at once; the page of the one you pick opens inside the app.
 - **Installs emulators in one tap.** Nine of them, from PlayStation to Xbox 360, always from the official project.
 - **Finds recompilations.** Console games rebuilt by the community as PC programs, with a compatibility
@@ -57,7 +58,7 @@ game's cover or from you, and the background moves.
 
 ## Install
 
-Infinity is in beta. Download it from [Releases](https://github.com/abimaelmiranda/infinity/releases):
+Download Infinity from [Releases](https://github.com/abimaelmiranda/infinity/releases):
 
 - **Windows**: `Infinity-Instalador.exe` asks for a folder and installs, without administrator rights.
 - **Windows, without installing**: `Infinity-win-Portable.zip` runs from wherever you extract it.
